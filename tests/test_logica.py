@@ -75,7 +75,11 @@ class Extraccion(unittest.TestCase):
         cruda = "El domingo no, el domingo es que no estoy en mi casa, pero el mañana, sábado sí, mañana GTA 6, ¿vale?"
         buena = "El domingo no, es que no estoy en mi casa, pero mañana sábado sí: mañana GTA 6."
         self.assertTrue(limpieza_fiel(cruda, buena))
-        for mala in ("El domingo no estoy en mi casa, pero mañana sábado sí, GTA 6.",  # pierde un 'no'
+        self.assertTrue(limpieza_fiel(
+            "yo mañana creo que va a haber stream mañana va a haber stream el domingo no, el domingo es que "
+            "no estoy en mi casa pero el mañana sábado sí,",
+            "Mañana va a haber stream, el domingo no, el sábado sí."))
+        for mala in ("El domingo, es que no estoy en mi casa, pero mañana sábado sí: mañana GTA 6.",  # pierde 'domingo no'
                      buena + " A las seis.",  # inventa una hora
                      buena.replace("GTA 6", "Minecraft"),
                      "El sábado no, es que no estoy en mi casa, pero mañana domingo sí: mañana GTA 6."):

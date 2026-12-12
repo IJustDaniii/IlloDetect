@@ -177,6 +177,17 @@ CLAVE = re.compile(r"^(no|ni|si|hoy|manana|pasado|lunes|martes|miercoles|jueves|
                    r"nueve|diez|once|doce|media|cuarto)$")
 
 
+DIA = re.compile(r"^(hoy|manana|lunes|martes|miercoles|jueves|viernes|sabado|domingo)$")
+NEGABLE = {"hay", "habra", "va", "voy", "vamos", "hago", "hare"}
+
+
+def _negaciones(palabras):
+    """Que se esta negando: 'domingo no', 'no hay'... Repetirlo no cuenta."""
+    res = {(a, b) for a, b in zip(palabras, palabras[1:]) if b == "no" and DIA.match(a)}
+    res |= {(a, b) for a, b in zip(palabras, palabras[1:]) if a == "no" and b in NEGABLE}
+    return res, "no" in palabras
+
+
 def limpieza_fiel(original, limpia):
     """True si la version limpia no inventa nada ni pierde dias, horas o negaciones."""
     # Los ':' solo cuentan dentro de una hora (18:00), no como puntuacion.
@@ -187,7 +198,7 @@ def limpieza_fiel(original, limpia):
         return False
     clave_antes = [p for p in antes if CLAVE.match(p) and p != "una"]
     clave_despues = [p for p in despues if CLAVE.match(p) and p != "una"]
-    if set(clave_antes) != set(clave_despues) or clave_antes.count("no") != clave_despues.count("no"):
+    if set(clave_antes) != set(clave_despues) or _negaciones(antes) != _negaciones(despues):
         return False
     resto = iter(clave_antes)  # mismo orden: cada clave limpia aparece despues de la anterior
     return all(p in resto for p in clave_despues)
