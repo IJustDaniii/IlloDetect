@@ -3,7 +3,7 @@ from datetime import datetime
 
 from src import fechas, respuestas, vigilar
 from src.config import ZONA
-from src.extraer import combinar, extraer, frases
+from src.extraer import combinar, extraer, frases, limpieza_fiel
 from src.procesar import id_de_url
 from src.twitch import segundos
 
@@ -56,6 +56,16 @@ class Extraccion(unittest.TestCase):
         self.assertEqual(d["fecha_objetivo"], "2026-12-12")
         self.assertEqual([x["fecha"] for x in d["sin_directo"]], ["2026-12-13"])
         self.assertIn("sábado sí", d["cita_textual"])
+
+    def test_limpieza(self):
+        cruda = "El domingo no, el domingo es que no estoy en mi casa, pero el mañana, sábado sí, mañana GTA 6, ¿vale?"
+        buena = "El domingo no, es que no estoy en mi casa, pero mañana sábado sí: mañana GTA 6."
+        self.assertTrue(limpieza_fiel(cruda, buena))
+        for mala in ("El domingo no estoy en mi casa, pero mañana sábado sí, GTA 6.",  # pierde un 'no'
+                     buena + " A las seis.",  # inventa una hora
+                     buena.replace("GTA 6", "Minecraft"),
+                     "El sábado no, es que no estoy en mi casa, pero mañana domingo sí: mañana GTA 6."):
+            self.assertFalse(limpieza_fiel(cruda, mala), mala)
 
     def test_nada(self):
         d = datos("Gracias por las subs. Un besazo enorme.")

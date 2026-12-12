@@ -28,8 +28,10 @@ export function enMadrid(momento) {
   return { iso: `${p.year}-${p.month}-${p.day}`, hora: Number(p.hour) };
 }
 
-const cita = (texto) =>
-  texto ? `💬 «${texto}»` : "💬 No detecté ninguna frase sobre el próximo directo.";
+function cita(texto, limpia) {
+  if (!texto) return "💬 No detecté ninguna frase sobre el próximo directo.";
+  return limpia ? `💬 «${limpia}»\n📝 Literal: «${texto}»` : `💬 «${texto}»`;
+}
 
 function origen(datos) {
   const fin = enMadrid(new Date(datos.fin_directo));
@@ -46,7 +48,7 @@ function detalle(datos) {
 }
 
 function citaORelacionadas(datos) {
-  if (datos.cita_textual) return cita(datos.cita_textual);
+  if (datos.cita_textual) return cita(datos.cita_textual, datos.cita_limpia);
   const relacionadas = datos.frases_relacionadas ?? [];
   if (relacionadas.length) {
     return "No anunció fecha. Lo más parecido que dijo:\n💬 «" + relacionadas.slice(-3).join(" […] ") + "»";
@@ -103,15 +105,15 @@ export function responder(texto, datos, directo, ahora = new Date()) {
   const objetivo = datos.fecha_objetivo;
   let cuerpo;
   if (datos.anuncia_directo && objetivo === dia) {
-    cuerpo = `✅ Sí: dijo que ${nombre} hay directo.${detalle(datos)}\n\n${cita(datos.cita_textual)}`;
+    cuerpo = `✅ Sí: dijo que ${nombre} hay directo.${detalle(datos)}\n\n${cita(datos.cita_textual, datos.cita_limpia)}`;
   } else if (negado) {
-    cuerpo = `❌ No: dijo que ${nombre} no hay directo.\n\n${cita(negado.cita_textual)}`;
+    cuerpo = `❌ No: dijo que ${nombre} no hay directo.\n\n${cita(negado.cita_textual, negado.cita_limpia)}`;
   } else if (datos.anuncia_directo && objetivo && objetivo > dia) {
     cuerpo = `Sobre ${nombre} no dijo nada claro; anunció el próximo para el ${bonita(objetivo)}.` +
-      `${detalle(datos)}\n\n${cita(datos.cita_textual)}`;
+      `${detalle(datos)}\n\n${cita(datos.cita_textual, datos.cita_limpia)}`;
   } else if (datos.anuncia_directo && objetivo) {
     cuerpo = `🤷 No sé nada de ${nombre}. Lo último fue un anuncio para el ${bonita(objetivo)}, ` +
-      `que ya pasó.\n\n${cita(datos.cita_textual)}`;
+      `que ya pasó.\n\n${cita(datos.cita_textual, datos.cita_limpia)}`;
   } else {
     cuerpo = `🤷 No dijo nada claro sobre ${nombre}.\n\n${citaORelacionadas(datos)}`;
   }

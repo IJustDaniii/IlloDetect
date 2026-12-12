@@ -4,6 +4,7 @@ El LLM solo ayuda a entender la frase. Las fechas las calcula Python y la cita
 tiene que existir literalmente en la transcripcion, para que no se invente nada.
 """
 import difflib
+import functools
 import json
 import re
 
@@ -117,12 +118,63 @@ Responde solo JSON:
 No inventes nada."""
 
 
-def llm(lineas, momento):
-    """Pregunta al modelo local. Lanza excepcion si no esta disponible."""
+@functools.cache
+def _modelo():
     from huggingface_hub import hf_hub_download
     from llama_cpp import Llama
 
-    modelo = Llama(model_path=hf_hub_download(LLM_REPO, LLM_FICHERO), n_ctx=4096, verbose=False, seed=1)
+    return Llama(model_path=hf_hub_download(LLM_REPO, LLM_FICHERO), n_ctx=4096, verbose=False, seed=1)
+
+
+LIMPIEZA = """Te doy una frase transcrita de voz en español. Devuélvela limpia y legible:
+quita muletillas, titubeos y repeticiones, y puntúala bien.
+No añadas información, no cambies ninguna palabra por otra y conserva todos los días, horas, números, nombres y negaciones.
+Responde solo con la frase.
+
+Ejemplo de entrada: bueno pues eh el lunes, el lunes no hay, no hay directo, vale, pero el martes sí, sí
+Ejemplo de salida: El lunes no hay directo, pero el martes sí."""
+
+# Palabras de relleno que el modelo puede anadir sin cambiar el sentido.
+ENLACES = set("el la los las lo un una de del al a en con y o que es pero porque pues se me".split())
+# Estas no pueden aparecer, desaparecer ni cambiar de orden.
+CLAVE = re.compile(r"^(no|ni|si|hoy|manana|pasado|lunes|martes|miercoles|jueves|viernes|sabado|domingo|"
+                   r"tarde|noche|finde|semana|directo|\d.*|una|dos|tres|cuatro|cinco|seis|siete|ocho|"
+                   r"nueve|diez|once|doce|media|cuarto)$")
+
+
+def limpieza_fiel(original, limpia):
+    """True si la version limpia no inventa nada ni pierde dias, horas o negaciones."""
+    # Los ':' solo cuentan dentro de una hora (18:00), no como puntuacion.
+    antes, despues = (re.sub(r"(?<!\d):|:(?!\d)", " ", fechas.normalizar(x)).split() for x in (original, limpia))
+    if not despues or len(despues) < len(antes) * 0.3:
+        return False
+    if any(p not in antes and p not in ENLACES for p in despues):
+        return False
+    clave_antes = [p for p in antes if CLAVE.match(p) and p != "una"]
+    clave_despues = [p for p in despues if CLAVE.match(p) and p != "una"]
+    if set(clave_antes) != set(clave_despues) or clave_antes.count("no") != clave_despues.count("no"):
+        return False
+    resto = iter(clave_antes)  # mismo orden: cada clave limpia aparece despues de la anterior
+    return all(p in resto for p in clave_despues)
+
+
+def limpiar(frase):
+    """Version legible de una cita, o None si no se puede limpiar sin riesgo."""
+    r = _modelo().create_chat_completion(
+        messages=[{"role": "system", "content": LIMPIEZA}, {"role": "user", "content": frase}],
+        temperature=0,
+        max_tokens=200,
+    )
+    limpia = r["choices"][0]["message"]["content"].strip().strip('"«»').strip()
+    if limpia == frase or not limpieza_fiel(frase, limpia):
+        print(f"Limpieza descartada o sin cambios: {limpia[:200]}")
+        return None
+    return limpia
+
+
+def llm(lineas, momento):
+    """Pregunta al modelo local. Lanza excepcion si no esta disponible."""
+    modelo = _modelo()
     dia = fechas.bonita(fechas.referencia(momento))
     r = modelo.create_chat_completion(
         messages=[
@@ -198,4 +250,11 @@ def extraer(texto, momento, usar_llm=True):
     # Si no hay anuncio claro, se guardan las ultimas frases relacionadas para poder citarlas.
     resultado["frases_relacionadas"] = [todas[i] for i in indices][-4:]
     resultado["metodo"] = metodo
+    if usar_llm:
+        for cita in [resultado, *resultado["sin_directo"]]:
+            try:
+                cita["cita_limpia"] = limpiar(cita["cita_textual"]) if cita["cita_textual"] else None
+            except Exception as e:  # sin limpieza se muestra la literal
+                print(f"::warning::No pude limpiar la cita: {type(e).__name__}: {e}")
+                cita["cita_limpia"] = None
     return resultado

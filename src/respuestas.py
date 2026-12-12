@@ -5,8 +5,10 @@ from . import fechas
 from .config import ZONA
 
 
-def _cita(texto):
-    return f"💬 «{texto}»" if texto else "💬 No detecté ninguna frase sobre el próximo directo."
+def _cita(texto, limpia=None):
+    if not texto:
+        return "💬 No detecté ninguna frase sobre el próximo directo."
+    return f"💬 «{limpia}»\n📝 Literal: «{texto}»" if limpia else f"💬 «{texto}»"
 
 
 def _origen(datos):
@@ -27,7 +29,7 @@ def _detalle(datos):
 
 def _cita_o_relacionadas(datos):
     if datos.get("cita_textual"):
-        return _cita(datos["cita_textual"])
+        return _cita(datos["cita_textual"], datos.get("cita_limpia"))
     relacionadas = datos.get("frases_relacionadas") or []
     if relacionadas:
         return "No anunció fecha. Lo más parecido que dijo:\n💬 «" + " […] ".join(relacionadas[-3:]) + "»"
@@ -84,15 +86,15 @@ def responder(texto, datos, directo, ahora=None):
     negado = next((n for n in datos.get("sin_directo", []) if n["fecha"] == iso), None)
     objetivo = datos.get("fecha_objetivo")
     if datos.get("anuncia_directo") and objetivo == iso:
-        cuerpo = f"✅ Sí: dijo que {nombre} hay directo.{_detalle(datos)}\n\n{_cita(datos['cita_textual'])}"
+        cuerpo = f"✅ Sí: dijo que {nombre} hay directo.{_detalle(datos)}\n\n{_cita(datos['cita_textual'], datos.get('cita_limpia'))}"
     elif negado:
-        cuerpo = f"❌ No: dijo que {nombre} no hay directo.\n\n{_cita(negado['cita_textual'])}"
+        cuerpo = f"❌ No: dijo que {nombre} no hay directo.\n\n{_cita(negado['cita_textual'], negado.get('cita_limpia'))}"
     elif datos.get("anuncia_directo") and objetivo and date.fromisoformat(objetivo) > dia:
         cuerpo = (f"Sobre {nombre} no dijo nada claro; anunció el próximo para el {fechas.bonita(objetivo)}."
-                  f"{_detalle(datos)}\n\n{_cita(datos['cita_textual'])}")
+                  f"{_detalle(datos)}\n\n{_cita(datos['cita_textual'], datos.get('cita_limpia'))}")
     elif datos.get("anuncia_directo") and objetivo:
         cuerpo = (f"🤷 No sé nada de {nombre}. Lo último fue un anuncio para el {fechas.bonita(objetivo)}, "
-                  f"que ya pasó.\n\n{_cita(datos['cita_textual'])}")
+                  f"que ya pasó.\n\n{_cita(datos['cita_textual'], datos.get('cita_limpia'))}")
     else:
         cuerpo = f"🤷 No dijo nada claro sobre {nombre}.\n\n{_cita_o_relacionadas(datos)}"
     prefijo = f"{vivo}\n\n" if vivo else ("Ahora no está en directo.\n" if nombre == "hoy" else "")

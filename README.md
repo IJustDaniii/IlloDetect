@@ -11,9 +11,12 @@ El trabajo corre en GitHub Actions (el bot, opcionalmente, en un Worker). Sin se
 1. `vigilar.yml` (cada 5 min): mira en Twitch Helix si está en directo, guarda `state.json`
    solo si cambia y contesta los mensajes pendientes del bot.
 2. Al pasar a offline lanza `procesar.yml`: espera, busca el VOD, baja solo el audio final
-   (yt-dlp + ffmpeg), lo transcribe (faster-whisper `medium`), filtra frases por palabras clave
+   (yt-dlp + ffmpeg), lo transcribe (faster-whisper `large-v3-turbo`), filtra frases por palabras clave
    y las interpreta con Qwen2.5-3B (llama.cpp). Si el modelo falla, usa solo reglas.
 3. El resultado queda en `data/ultimo_directo.json` (sin audio ni transcripción completa).
+
+Qwen también deja la cita legible (`cita_limpia`). Solo se acepta si no añade palabras con
+contenido ni pierde días, horas o negaciones; el bot enseña siempre además la literal.
 
 Las fechas las calcula Python a partir de la fecha del directo (hora de Madrid; antes de las
 06:00 «mañana» se entiende como ese mismo día). La cita siempre sale de la transcripción.

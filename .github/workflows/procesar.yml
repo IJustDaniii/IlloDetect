@@ -34,7 +34,7 @@ jobs:
       group: procesar
     env:
       HF_HOME: ${{ github.workspace }}/models
-      MODELO_WHISPER: medium
+      MODELO_WHISPER: large-v3-turbo
     steps:
       - uses: actions/checkout@v7
         with:
@@ -47,7 +47,7 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: models
-          key: modelos-whisper-medium-qwen2.5-3b-q4-v1
+          key: modelos-whisper-large-v3-turbo-qwen2.5-3b-q4-v1
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - run: pip install -q -r requirements-procesar.txt
       - run: python -m src.procesar

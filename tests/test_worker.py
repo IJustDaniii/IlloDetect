@@ -29,6 +29,10 @@ def casos():
         fin = datetime(2026, 12, 12, hora, tzinfo=ZONA)
         conjuntos.append({"vod_url": "https://www.twitch.tv/videos/1", "fin_directo": fin.isoformat(),
                           **extraer(texto, fin, usar_llm=False)})
+    negado = conjuntos[3]
+    conjuntos.append({**negado, "cita_limpia": "Limpia.",
+                      "sin_directo": [{**n, "cita_limpia": "Otra."} for n in negado["sin_directo"]]})
+    conjuntos.append({**conjuntos[1], "cita_limpia": "Mañana hay directo."})
     for datos in conjuntos:
         for pregunta in PREGUNTAS:
             for ahora in MOMENTOS:
