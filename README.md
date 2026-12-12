@@ -4,7 +4,7 @@ Cuando **illojuan** termina un directo, este repo transcribe los últimos 3 minu
 detecta si ha dicho cuándo es el siguiente y lo guarda. Un bot de Telegram contesta
 «¿hoy hay directo?» con la cita literal.
 
-Todo corre en GitHub Actions. Sin servidores y sin APIs de IA de pago.
+El trabajo corre en GitHub Actions (el bot, opcionalmente, en un Worker). Sin servidores y sin APIs de IA de pago.
 
 ## Cómo funciona
 
@@ -44,9 +44,29 @@ Un VOD más antiguo que el guardado no sobrescribe los datos.
 Solo contesta a tu `TELEGRAM_CHAT_ID`. Entiende «¿hoy hay directo?», «¿y mañana?»,
 «¿el lunes hay directo?», «¿qué dijo?», `/ultimo` y `/ayuda`.
 
-**No es instantáneo**: lee los mensajes una vez por ejecución, y GitHub suele retrasar los
-cron, así que la respuesta puede tardar desde unos minutos hasta más de media hora. Para
-forzarla: *Actions → Vigilar directo y bot → Run workflow*.
+Sin Cloudflare, lee los mensajes una vez por ejecución, y GitHub suele retrasar los cron:
+la respuesta puede tardar desde unos minutos hasta más de media hora. Con el Worker de abajo
+contesta en segundos.
+
+## Respuesta instantánea (Cloudflare Worker, gratis)
+
+`worker/` contiene el mismo bot en JavaScript. Telegram lo llama en cuanto escribes (webhook).
+La detección y la transcripción siguen en GitHub.
+
+1. Crea una cuenta en <https://dash.cloudflare.com/sign-up> y entra una vez en
+   *Workers & Pages* para que se cree tu subdominio `workers.dev`. Allí ves el *Account ID*.
+2. En <https://dash.cloudflare.com/profile/api-tokens> crea un token con la plantilla
+   *Edit Cloudflare Workers*.
+3. Añade en los Secrets del repo `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`.
+4. Opcional, para que la comprobación del directo sea puntual: crea un
+   [token de GitHub *fine-grained*](https://github.com/settings/personal-access-tokens/new)
+   solo para este repo, con permiso *Actions: Read and write*, y guárdalo como
+   `GH_DISPATCH_TOKEN`. Caduca: renuévalo cuando GitHub te avise.
+5. *Actions → Desplegar bot en Cloudflare → Run workflow*.
+
+El workflow publica el Worker, le copia las claves desde los Secrets y registra el webhook.
+A partir de ahí el bot de GitHub se aparta solo. Para volver atrás hay que quitar el webhook
+con [`deleteWebhook`](https://core.telegram.org/bots/api#deletewebhook) y borrar el Worker.
 
 ## Límites
 

@@ -2,7 +2,7 @@ name: Tests
 
 on:
   push:
-    paths: ["src/**", "tests/**", "requirements.txt", ".github/workflows/tests.yml"]
+    paths: ["src/**", "tests/**", "worker/**", "requirements.txt", ".github/workflows/tests.yml"]
 
 jobs:
   tests:

@@ -1,0 +1,66 @@
+name: Desplegar bot en Cloudflare
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["worker/**", ".github/workflows/worker.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  desplegar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: worker
+    defaults:
+      run:
+        shell: bash
+        working-directory: worker
+    env:
+      WRANGLER: wrangler@4.173.1
+      HAY_CLOUDFLARE: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Comprobar que el Worker compila
+        run: npx --yes "$WRANGLER" deploy --dry-run
+
+      - name: Aviso si falta Cloudflare
+        if: env.HAY_CLOUDFLARE != 'true'
+        run: echo "::notice::Falta el secret CLOUDFLARE_API_TOKEN, no despliego. Ver README."
+
+      # Las claves van de GitHub Secrets a los secretos del Worker sin pasar por nadie.
+      - name: Desplegar, copiar claves y registrar el webhook
+        if: env.HAY_CLOUDFLARE == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
+          TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GH_DISPATCH_TOKEN: ${{ secrets.GH_DISPATCH_TOKEN }}
+        run: |
+          npx --yes "$WRANGLER" deploy | tee despliegue.log
+          url=$(grep -oE 'https://illodetect-bot\.[a-z0-9-]+\.workers\.dev' despliegue.log | head -1)
+          test -n "$url" || { echo "::error::No encuentro la URL del Worker"; exit 1; }
+
+          WEBHOOK_SECRET=$(openssl rand -hex 32)
+          echo "::add-mask::$WEBHOOK_SECRET"
+          export WEBHOOK_SECRET
+          jq -n '{TWITCH_CLIENT_ID: env.TWITCH_CLIENT_ID, TWITCH_CLIENT_SECRET: env.TWITCH_CLIENT_SECRET,
+                  TELEGRAM_CHAT_ID: env.TELEGRAM_CHAT_ID, WEBHOOK_SECRET: env.WEBHOOK_SECRET}
+                 + (if (env.GH_DISPATCH_TOKEN // "") != "" then {GH_DISPATCH_TOKEN: env.GH_DISPATCH_TOKEN} else {} end)' \
+            | npx --yes "$WRANGLER" secret bulk
+
+          curl -sS "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook" \
+            --data-urlencode "url=$url" \
+            --data-urlencode "secret_token=$WEBHOOK_SECRET" \
+            --data-urlencode 'allowed_updates=["message"]' \
+            | jq -e '.ok' > /dev/null || { echo "::error::Telegram no acepta el webhook"; exit 1; }
+          echo "Bot conectado al Worker."
