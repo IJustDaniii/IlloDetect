@@ -1,0 +1,9 @@
+-r requirements.txt
+# Rueda precompilada para CPU: evita compilar llama.cpp en cada ejecucion.
+--extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+--only-binary llama-cpp-python
+llama-cpp-python==0.3.38
+faster-whisper==1.2.1
+huggingface_hub
+# Sin fijar version: Twitch cambia a menudo y yt-dlp hay que tenerlo al dia.
+yt-dlp
