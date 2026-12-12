@@ -16,7 +16,8 @@ El trabajo corre en GitHub Actions (el bot, opcionalmente, en un Worker). Sin se
 3. El resultado queda en `data/ultimo_directo.json` (sin audio ni transcripción completa).
 
 Qwen también deja la cita legible (`cita_limpia`). Solo se acepta si no añade palabras con
-contenido ni pierde días, horas o negaciones; el bot enseña siempre además la literal.
+contenido ni pierde días, horas o negaciones; si no pasa ese filtro, el bot enseña la literal
+(que siempre queda guardada en `cita_textual`).
 
 Las fechas las calcula Python a partir de la fecha del directo (hora de Madrid; antes de las
 06:00 «mañana» se entiende como ese mismo día). La cita siempre sale de la transcripción.

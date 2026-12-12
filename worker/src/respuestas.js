@@ -30,7 +30,7 @@ export function enMadrid(momento) {
 
 function cita(texto, limpia) {
   if (!texto) return "💬 No detecté ninguna frase sobre el próximo directo.";
-  return limpia ? `💬 «${limpia}»\n📝 Literal: «${texto}»` : `💬 «${texto}»`;
+  return `💬 «${limpia || texto}»`;
 }
 
 function origen(datos) {

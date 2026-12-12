@@ -127,8 +127,32 @@ def heuristica(todas, momento):
         "hora": fechas.hora(cita) if anuncia else None,
         "tema": None,
         "cita_textual": cita,
-        "confianza": 0.7 if ANUNCIO.search(_limpia(cita)) else 0.45,
+        # 'sabado si' es tan claro como decir 'hay directo'.
+        "confianza": 0.7 if ANUNCIO.search(_limpia(cita)) or AFIRMA.search(_limpia(cita)) else 0.45,
     }, sin_directo
+
+
+# 'manana GTA 6', 'el lunes jugamos a Elden Ring': el nombre propio que sigue al dia.
+TEMA = re.compile(
+    r"\b((?i:pasado mañana|mañana|hoy|lunes|martes|miércoles|jueves|viernes|sábado|domingo))(?:,? (?i:sí))?,? "
+    r"(?:(?i:jugamos|jugaremos|toca|vamos a jugar)(?: (?i:al|a))? )?"
+    r"([A-ZÁÉÍÓÚ][\w'’:-]*(?: (?:[A-ZÁÉÍÓÚ][\w'’:-]*|\d+))*)"
+)
+NO_ES_TEMA = {"si", "no", "bueno", "gracias", "vale", "pues", "y", "yo", "que", "a", "en", "el", "la", "va"}
+
+
+def tema_por_reglas(todas, fecha_objetivo, momento):
+    """El tema mas repetido justo despues del dia anunciado, o None."""
+    vistos = []
+    for f in todas:
+        if DUDA.search(_limpia(f)):
+            continue
+        for dia, nombre in TEMA.findall(f):
+            fecha = fechas.menciones(dia, momento)
+            nombre = nombre.rstrip(":-")
+            if fecha and fecha[0][0].isoformat() == fecha_objetivo and fechas.normalizar(nombre.split()[0]) not in NO_ES_TEMA:
+                vistos.append(nombre)
+    return max(vistos, key=vistos.count) if vistos else None
 
 
 ESQUEMA = {
@@ -292,6 +316,9 @@ def extraer(texto, momento, usar_llm=True):
     if resultado is None:
         resultado = {"anuncia_directo": None, "cuando": None, "fecha_objetivo": None, "hora": None,
                      "tema": None, "cita_textual": None, "confianza": 0.0}
+    if resultado["anuncia_directo"]:
+        # Las reglas mandan: el modelo no siempre saca el tema.
+        resultado["tema"] = tema_por_reglas(todas, resultado["fecha_objetivo"], momento) or resultado["tema"]
     resultado["sin_directo"] = [{"fecha": k, "cita_textual": v} for k, v in sorted(sin_directo.items())]
     # Si no hay anuncio claro, se guardan las ultimas frases relacionadas para poder citarlas.
     resultado["frases_relacionadas"] = [todas[i] for i in indices][-4:]

@@ -57,6 +57,8 @@ class Extraccion(unittest.TestCase):
         self.assertEqual(d["fecha_objetivo"], "2026-12-12")
         self.assertEqual([x["fecha"] for x in d["sin_directo"]], ["2026-12-13"])
         self.assertIn("sábado sí", d["cita_textual"])
+        self.assertEqual(d["tema"], "GTA 6")
+        self.assertGreaterEqual(d["confianza"], 0.6)
 
     def test_final_sin_puntuacion(self):
         # Lo que devolvio large-v3-turbo para ese mismo final, casi sin puntos.
@@ -108,6 +110,13 @@ class Bot(unittest.TestCase):
         d = datos("Mañana hay directo.")
         r = respuestas.responder("hoy hay directo?", d, None, datetime(2026, 12, 20, 12, tzinfo=ZONA))
         self.assertIn("ya pasó", r)
+
+    def test_una_sola_cita(self):
+        d = {**datos("Mañana hay directo, ¿vale?"), "cita_limpia": "Mañana hay directo."}
+        r = respuestas.responder("hoy?", d, None, datetime(2026, 12, 13, 12, tzinfo=ZONA))
+        self.assertIn("«Mañana hay directo.»", r)
+        self.assertEqual(r.count("💬"), 1)
+        self.assertNotIn("Literal", r)
 
     def test_en_vivo(self):
         r = respuestas.responder("hay directo?", datos("Mañana hay directo."), {"title": "X"}, NOCHE)

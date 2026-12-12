@@ -8,7 +8,7 @@ from .config import ZONA
 def _cita(texto, limpia=None):
     if not texto:
         return "💬 No detecté ninguna frase sobre el próximo directo."
-    return f"💬 «{limpia}»\n📝 Literal: «{texto}»" if limpia else f"💬 «{texto}»"
+    return f"💬 «{limpia or texto}»"
 
 
 def _origen(datos):
