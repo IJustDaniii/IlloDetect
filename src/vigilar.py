@@ -48,6 +48,9 @@ def atender_bot(directo):
     if not mio:
         print("Sin TELEGRAM_CHAT_ID: no atiendo el bot.")
         return
+    if telegram.tiene_webhook():
+        print("Bot: hay un webhook (Worker de Cloudflare), contesta el.")
+        return
     novedades = telegram.actualizaciones()
     datos = almacen.cargar(DATOS)
     contestados = 0

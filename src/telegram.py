@@ -36,6 +36,11 @@ def enviar(texto):
         return False
 
 
+def tiene_webhook():
+    """Con webhook activo Telegram no permite getUpdates."""
+    return bool(_api("getWebhookInfo").get("url"))
+
+
 def actualizaciones(offset=None):
     datos = {"timeout": 0, "allowed_updates": ["message"]}
     if offset is not None:
