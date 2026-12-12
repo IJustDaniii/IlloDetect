@@ -2,5 +2,9 @@
   "en_directo": false,
   "stream_id": null,
   "vod_procesado": null,
-  "pendiente": null
+  "pendiente": {
+    "stream_id": "318576007522",
+    "intentos": 1,
+    "lanzado": 1797089634
+  }
 }
