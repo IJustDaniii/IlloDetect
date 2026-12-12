@@ -10,15 +10,20 @@
   "fecha_objetivo": "2026-12-12",
   "hora": null,
   "tema": "GTA 6",
-  "cita_textual": "No sé si mañana hacer más Easter eggs, me flipó el otro día el directo de Easter eggs, me encantó.",
+  "cita_textual": "El domingo no, el domingo es que no estoy en mi casa, pero el mañana, sábado sí, mañana GTA 6, ¿vale?",
   "confianza": 0.75,
-  "sin_directo": [],
+  "sin_directo": [
+    {
+      "fecha": "2026-12-13",
+      "cita_textual": "El domingo no, el domingo es que no estoy en mi casa, pero el mañana, sábado sí, mañana GTA 6, ¿vale?"
+    }
+  ],
   "frases_relacionadas": [
-    "El domingo no, el domingo es que no estoy en mi casa, pero el mañana, sábado sí, mañana GTA 6, ¿vale?",
-    "Mañana, GTA 6, capítulo normal.",
+    "Mañana, GTA 6, capítulo normal, creo que no voy a hacer ni una principal.",
     "No sé si mañana hacer más Easter eggs, me flipó el otro día el directo de Easter eggs, me encantó.",
-    "Entonces, lo mismo, mañana hacemos Easter eggs, y de seguir descubriendo gilipollez..."
+    "Entonces, lo mismo, mañana hacemos Easter eggs, Tengo ganas de darme vuelta y seguir descubriendo gilipollez.",
+    "Siguiente y así hacemos historia, supongo."
   ],
   "metodo": "llm+heuristica",
-  "procesado_en": "2026-12-12T15:44:47+00:00"
+  "procesado_en": "2026-12-12T15:49:57+00:00"
 }
