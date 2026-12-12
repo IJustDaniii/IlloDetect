@@ -1,0 +1,196 @@
+"""Saca el anuncio del proximo directo: filtro por palabras clave + LLM local.
+
+El LLM solo ayuda a entender la frase. Las fechas las calcula Python y la cita
+tiene que existir literalmente en la transcripcion, para que no se invente nada.
+"""
+import difflib
+import json
+import re
+
+from . import fechas
+from .config import LLM_FICHERO, LLM_REPO
+
+CUANDO = re.compile(
+    r"\b(manana|pasado manana|hoy|esta (tarde|noche)|luego|lunes|martes|miercoles|jueves|viernes|"
+    r"sabado|domingo|finde|fin de semana|semana que viene|a las? (\d{1,2}|una|dos|tres|cuatro|cinco|"
+    r"seis|siete|ocho|nueve|diez|once|doce)|el dia \d{1,2})\b"
+)
+ANUNCIO = re.compile(
+    r"\b(directos?|stream\w*|nos vemos|volvemos|vuelvo|prendemos|prendo|encendemos|enciendo|"
+    r"estare|estaremos|jugamos|jugaremos|vamos a (jugar|estar|hacer|ver|seguir|reaccionar))\b"
+)
+NEGACION = re.compile(
+    r"\b(no (hay|habra|va a haber|hago|hare|voy a hacer|vamos a hacer|va a ver)( \w+)? (directo|stream\w*)|"
+    r"no (hay|habra) nada|no (voy a )?prendo|no voy a prender|no nos vemos|descanso|dia libre|sin directo)\b"
+)
+
+
+def frases(texto):
+    partes = re.split(r"(?<=[.!?…])\s+", " ".join(texto.split()))
+    return [p.strip() for p in partes if p.strip()]
+
+
+def _limpia(frase):
+    return fechas.FRANJA.sub(" ", fechas.normalizar(frase))
+
+
+def relevantes(todas):
+    """Indices de las frases que hablan de cuando o de un directo."""
+    return [i for i, f in enumerate(todas)
+            if CUANDO.search(_limpia(f)) or ANUNCIO.search(_limpia(f)) or NEGACION.search(_limpia(f))]
+
+
+def fragmento(todas, indices, maximo=30):
+    """Frases relevantes mas una de contexto a cada lado."""
+    elegidas = sorted({j for i in indices for j in (i - 1, i, i + 1) if 0 <= j < len(todas)})
+    return [todas[j] for j in elegidas][-maximo:]
+
+
+def heuristica(todas, momento):
+    """Devuelve (resultado, dias_sin_directo) usando solo reglas."""
+    candidatas, sin_directo = [], {}
+    for i, f in enumerate(todas):
+        t = _limpia(f)
+        fechas_frase = fechas.menciones(f, momento)
+        if NEGACION.search(t):
+            # 'manana no hay directo, nos vemos el lunes': lo negado es la primera parte.
+            trozo_no = next((c for c in re.split(r"[,;]|\bpero\b", f) if NEGACION.search(_limpia(c))), f)
+            negadas = fechas.menciones(trozo_no, momento) or fechas_frase[:1]
+            for fecha, _ in negadas:
+                sin_directo[fecha.isoformat()] = f
+            fechas_frase = [x for x in fechas_frase if x not in negadas]
+            if not fechas_frase:
+                candidatas.append((2, i, False, negadas[0] if negadas else None, f))
+                continue
+        if not fechas_frase:
+            continue
+        vecinas = " ".join(_limpia(x) for x in todas[max(0, i - 1): i + 2])
+        if ANUNCIO.search(t):
+            puntos = 3
+        elif ANUNCIO.search(vecinas):
+            puntos = 2
+        else:
+            continue
+        futura = [x for x in fechas_frase if x[1] != "hoy"]
+        if futura:
+            puntos += 2
+        candidatas.append((puntos, i, True, min(futura or fechas_frase), f))
+    if not candidatas:
+        return None, sin_directo
+    # Gana la mejor puntuada; a igualdad, un anuncio positivo y la mas cercana al final.
+    _, _, anuncia, cuando, cita = max(candidatas, key=lambda c: (c[2], c[0], c[1]))
+    return {
+        "anuncia_directo": anuncia,
+        "cuando": cuando[1] if cuando else None,
+        "fecha_objetivo": cuando[0].isoformat() if cuando and anuncia else None,
+        "hora": fechas.hora(cita) if anuncia else None,
+        "tema": None,
+        "cita_textual": cita,
+        "confianza": 0.7 if ANUNCIO.search(_limpia(cita)) else 0.45,
+    }, sin_directo
+
+
+ESQUEMA = {
+    "type": "object",
+    "properties": {
+        "anuncia_directo": {"type": ["boolean", "null"]},
+        "cuando": {"type": ["string", "null"]},
+        "tema": {"type": ["string", "null"]},
+        "cita_textual": {"type": ["string", "null"]},
+        "confianza": {"type": "number"},
+    },
+    "required": ["anuncia_directo", "cuando", "tema", "cita_textual", "confianza"],
+}
+
+SISTEMA = """Analizas el final de un directo de Twitch en español. Te dan frases transcritas.
+Responde solo JSON:
+- anuncia_directo: true si dice cuándo será el PRÓXIMO directo; false si dice que no habrá directo; null si no dice nada.
+- cuando: las palabras exactas que usa para el momento ("mañana", "el lunes a las seis"), o null.
+- tema: de qué irá el PRÓXIMO directo, con sus palabras, o null si no lo dice. No pongas lo que se ha hecho hoy.
+- cita_textual: copia literal de la frase donde lo dice, o null.
+- confianza: de 0 a 1.
+No inventes nada."""
+
+
+def llm(lineas, momento):
+    """Pregunta al modelo local. Lanza excepcion si no esta disponible."""
+    from huggingface_hub import hf_hub_download
+    from llama_cpp import Llama
+
+    modelo = Llama(model_path=hf_hub_download(LLM_REPO, LLM_FICHERO), n_ctx=4096, verbose=False, seed=1)
+    dia = fechas.bonita(fechas.referencia(momento))
+    r = modelo.create_chat_completion(
+        messages=[
+            {"role": "system", "content": SISTEMA},
+            {"role": "user", "content": f"Directo del {dia}. Frases:\n" + "\n".join(f"- {x}" for x in lineas)},
+        ],
+        response_format={"type": "json_object", "schema": ESQUEMA},
+        temperature=0,
+        max_tokens=400,
+    )
+    return json.loads(r["choices"][0]["message"]["content"])
+
+
+def cita_real(cita, todas):
+    """La frase de la transcripcion que corresponde a la cita del modelo, o None."""
+    buscada = fechas.normalizar(cita or "")
+    if len(buscada) < 8:
+        return None
+    for f in todas:
+        if buscada in fechas.normalizar(f):
+            return f
+    mejor = max(todas, key=lambda f: difflib.SequenceMatcher(None, buscada, fechas.normalizar(f)).ratio(), default=None)
+    if mejor and difflib.SequenceMatcher(None, buscada, fechas.normalizar(mejor)).ratio() >= 0.75:
+        return mejor
+    return None
+
+
+def combinar(modelo, base, sin_directo, todas, momento):
+    """Une la respuesta del modelo (validada) con las reglas."""
+    res = dict(base) if base else None
+    cita = cita_real(modelo.get("cita_textual"), todas)
+    anuncia = modelo.get("anuncia_directo")
+    texto = fechas.normalizar(" ".join(todas))
+    tema = (modelo.get("tema") or "").strip()
+    if tema.lower() in ("null", "none", "") or fechas.normalizar(tema) not in texto:
+        tema = None
+
+    if res is None:
+        # Las reglas no ven anuncio: solo se acepta al modelo si su cita existe y tiene un momento.
+        menciones = fechas.menciones(cita, momento) if cita else []
+        if anuncia is not True or not menciones or menciones[0][0].isoformat() in sin_directo:
+            return None
+        fecha, expresion = menciones[0]
+        res = {"anuncia_directo": True, "cuando": expresion, "fecha_objetivo": fecha.isoformat(),
+               "hora": fechas.hora(cita), "tema": None, "cita_textual": cita, "confianza": 0.4}
+    elif anuncia is res["anuncia_directo"]:
+        res["confianza"] = 0.9 if cita == res["cita_textual"] else 0.75
+
+    if res["anuncia_directo"]:
+        res["tema"] = tema
+        if not res["hora"] and cita == res["cita_textual"]:
+            res["hora"] = fechas.hora(modelo.get("cuando") or "") if fechas.normalizar(modelo.get("cuando") or "") in texto else None
+    return res
+
+
+def extraer(texto, momento, usar_llm=True):
+    """momento: fin del directo en hora de Madrid."""
+    todas = frases(texto)
+    indices = relevantes(todas)
+    base, sin_directo = heuristica(todas, momento)
+    resultado, metodo = base, "heuristica"
+    if usar_llm and indices:
+        try:
+            respuesta = llm(fragmento(todas, indices), momento)
+            resultado = combinar(respuesta, base, sin_directo, todas, momento)
+            metodo = "llm+heuristica"
+        except Exception as e:  # el modelo es opcional
+            print(f"::warning::LLM no disponible, uso solo reglas: {type(e).__name__}: {e}")
+    if resultado is None:
+        resultado = {"anuncia_directo": None, "cuando": None, "fecha_objetivo": None, "hora": None,
+                     "tema": None, "cita_textual": None, "confianza": 0.0}
+    resultado["sin_directo"] = [{"fecha": k, "cita_textual": v} for k, v in sorted(sin_directo.items())]
+    # Si no hay anuncio claro, se guardan las ultimas frases relacionadas para poder citarlas.
+    resultado["frases_relacionadas"] = [todas[i] for i in indices][-4:]
+    resultado["metodo"] = metodo
+    return resultado
