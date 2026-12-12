@@ -46,7 +46,11 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           GH_DISPATCH_TOKEN: ${{ secrets.GH_DISPATCH_TOKEN }}
         run: |
-          npx --yes "$WRANGLER" deploy | tee despliegue.log
+          # Los logs son publicos y el subdominio workers.dev puede llevar datos personales: se tapa.
+          estado=0
+          npx --yes "$WRANGLER" deploy > despliegue.log 2>&1 || estado=$?
+          sed -E 's/[a-z0-9.-]+\.workers\.dev/***.workers.dev/g' despliegue.log
+          test "$estado" = 0 || exit "$estado"
           url=$(grep -oE 'https://illodetect-bot\.[a-z0-9-]+\.workers\.dev' despliegue.log | head -1)
           test -n "$url" || { echo "::error::No encuentro la URL del Worker"; exit 1; }
 
