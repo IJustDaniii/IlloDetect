@@ -2,9 +2,10 @@ import unittest
 from datetime import datetime
 
 from src import fechas, respuestas, vigilar
-from src.config import ZONA
+from src.config import RAIZ, ZONA
 from src.extraer import combinar, extraer, frases, limpieza_fiel
 from src.procesar import id_de_url
+from src.transcribir import unir_palabras
 from src.twitch import segundos
 
 # Sabado 12 de diciembre de 2026
@@ -56,6 +57,19 @@ class Extraccion(unittest.TestCase):
         self.assertEqual(d["fecha_objetivo"], "2026-12-12")
         self.assertEqual([x["fecha"] for x in d["sin_directo"]], ["2026-12-13"])
         self.assertIn("sábado sí", d["cita_textual"])
+
+    def test_final_sin_puntuacion(self):
+        # Lo que devolvio large-v3-turbo para ese mismo final, casi sin puntos.
+        texto = (RAIZ / "tests" / "datos" / "final_sin_puntuacion.txt").read_text(encoding="utf-8")
+        d = datos(texto, datetime(2026, 12, 12, 1, 8, tzinfo=ZONA))
+        self.assertEqual(d["fecha_objetivo"], "2026-12-12")
+        self.assertEqual([x["fecha"] for x in d["sin_directo"]], ["2026-12-13"])
+        self.assertLessEqual(len(d["cita_textual"].split()), 30)
+        self.assertRegex(d["cita_textual"].lower(), "mañana|sábado")
+
+    def test_pausas(self):
+        self.assertEqual(unir_palabras([(0, 1, " Mañana"), (1.1, 2, " hay"), (3, 4, " Adiós")]),
+                         "Mañana hay\n Adiós")
 
     def test_limpieza(self):
         cruda = "El domingo no, el domingo es que no estoy en mi casa, pero el mañana, sábado sí, mañana GTA 6, ¿vale?"

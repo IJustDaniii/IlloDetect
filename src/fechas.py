@@ -27,6 +27,7 @@ def referencia(momento_local):
 def menciones(texto, momento_local):
     """Lista de (fecha, expresion) que se mencionan en una frase."""
     t = FRANJA.sub(" ", normalizar(texto))
+    t = re.sub(rf"\b(noche|nochecita|tarde|tardecita) de ({'|'.join(DIAS)})\b", " ", t)
     base = referencia(momento_local)
     res = []
     if "pasado manana" in t:

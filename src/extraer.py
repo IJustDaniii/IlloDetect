@@ -29,9 +29,45 @@ AFIRMA = re.compile(r"\b(manana|hoy|lunes|martes|miercoles|jueves|viernes|sabado
 DUDA = re.compile(r"\b(no se si|a lo mejor|quizas?|puede que|ya veremos)\b")
 
 
+MAXIMO_PALABRAS = 30
+
+
+def _trocear(frase):
+    """Whisper a veces no puntua: parte las frases largas por comas o mayusculas."""
+    palabras = frase.split()
+    while len(palabras) > MAXIMO_PALABRAS:
+        ventana = range(8, MAXIMO_PALABRAS)
+        # Mejor ante una mayuscula (inicio de frase de Whisper); si no, tras una coma.
+        corte = next((i for i in reversed(ventana) if re.match(r"[A-ZÁÉÍÓÚ¿¡][a-záéíóúñ]", palabras[i])), None)
+        corte = corte or next((i + 1 for i in reversed(ventana) if palabras[i].endswith(",")), MAXIMO_PALABRAS)
+        yield " ".join(palabras[:corte])
+        palabras = palabras[corte:]
+    if palabras:
+        yield " ".join(palabras)
+
+
 def frases(texto):
-    partes = re.split(r"(?<=[.!?…])\s+", " ".join(texto.split()))
-    return [p.strip() for p in partes if p.strip()]
+    """Separa por puntuacion y pausas (saltos de linea), con un largo maximo."""
+    partes = re.split(r"(?<=[.!?…])\s+|\n+", texto)
+    return [t for p in partes if p.strip() for t in _trocear(p)]
+
+
+def _negadas(frase, momento):
+    """Dias concretos a los que se refiere cada 'no' de la frase."""
+    res = []
+    for trozo in re.split(r"[,;]|\bpero\b", frase):
+        t = _limpia(trozo)
+        m = NEGACION.search(t)
+        if not m:
+            continue
+        if m.group(0).endswith(" no") and len(m.group(0).split()) == 2:  # 'el domingo no'
+            res += fechas.menciones(m.group(0).split()[0], momento)
+            continue
+        # El dia mas cercano al 'no': primero justo antes, si no justo despues.
+        antes = " ".join(t[:m.start()].split()[-5:])
+        despues = " ".join(t[m.start():].split()[:8])
+        res += fechas.menciones(antes, momento)[-1:] or fechas.menciones(despues, momento)[:1]
+    return res
 
 
 def _limpia(frase):
@@ -57,9 +93,8 @@ def heuristica(todas, momento):
         t = _limpia(f)
         fechas_frase = fechas.menciones(f, momento)
         # La negacion vale por trozos: 'el domingo no, pero el sabado si'.
-        negados = [c for c in re.split(r"[,;]|\bpero\b", f) if NEGACION.search(_limpia(c))]
-        if negados:
-            negadas = [x for c in negados for x in fechas.menciones(c, momento)] or fechas_frase[:1]
+        if any(NEGACION.search(_limpia(c)) for c in re.split(r"[,;]|\bpero\b", f)):
+            negadas = _negadas(f, momento) or fechas_frase[:1]
             for fecha, _ in negadas:
                 sin_directo[fecha.isoformat()] = f
             dias_no = {fecha for fecha, _ in negadas}
