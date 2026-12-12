@@ -1,0 +1,24 @@
+{
+  "vod_id": "2955863720",
+  "stream_id": "318576007522",
+  "vod_url": "https://www.twitch.tv/videos/2955863720",
+  "titulo": "2009 TYPE STREAM ⭐ LEFT 4 DEAD CUSTOMIZADO 🧟‍♂️ CLAUDEADA 🤖 - Left 4 Dead 2 ft. Andrés y Guille",
+  "inicio_directo": "2026-12-11T19:14:15+00:00",
+  "fin_directo": "2026-12-12T00:08:25+00:00",
+  "anuncia_directo": true,
+  "cuando": "mañana",
+  "fecha_objetivo": "2026-12-12",
+  "hora": null,
+  "tema": "GTA 6",
+  "cita_textual": "No sé si mañana hacer más Easter eggs, me flipó el otro día el directo de Easter eggs, me encantó.",
+  "confianza": 0.75,
+  "sin_directo": [],
+  "frases_relacionadas": [
+    "El domingo no, el domingo es que no estoy en mi casa, pero el mañana, sábado sí, mañana GTA 6, ¿vale?",
+    "Mañana, GTA 6, capítulo normal.",
+    "No sé si mañana hacer más Easter eggs, me flipó el otro día el directo de Easter eggs, me encantó.",
+    "Entonces, lo mismo, mañana hacemos Easter eggs, y de seguir descubriendo gilipollez..."
+  ],
+  "metodo": "llm+heuristica",
+  "procesado_en": "2026-12-12T15:44:47+00:00"
+}
