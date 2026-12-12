@@ -34,7 +34,7 @@ jobs:
           TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-      - run: bash .github/guardar.sh state.json "estado: actualizar state.json"
+      - run: bash .github/guardar.sh state.json "actualizar state.json"
 
   procesar:
     needs: vigilar

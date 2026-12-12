@@ -61,4 +61,4 @@ jobs:
           TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-      - run: bash .github/guardar.sh data/ultimo_directo.json "datos: último directo"
+      - run: bash .github/guardar.sh data/ultimo_directo.json "datos último directo"
