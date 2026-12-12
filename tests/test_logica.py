@@ -47,6 +47,16 @@ class Extraccion(unittest.TestCase):
         d = datos("Chavales, mañana no hay directo. Un beso.")
         self.assertFalse(d["anuncia_directo"])
 
+    def test_final_real(self):
+        # Frases del VOD 2955863720, que termino el sabado a la 01:08.
+        d = datos("El domingo no, el domingo es que no estoy en mi casa, pero el mañana, sábado sí, "
+                  "mañana GTA 6, ¿vale? Mañana, GTA 6, capítulo normal. No sé si mañana hacer más Easter eggs, "
+                  "me flipó el otro día el directo. Entonces, lo mismo, mañana hacemos Easter eggs.",
+                  datetime(2026, 12, 12, 1, 8, tzinfo=ZONA))
+        self.assertEqual(d["fecha_objetivo"], "2026-12-12")
+        self.assertEqual([x["fecha"] for x in d["sin_directo"]], ["2026-12-13"])
+        self.assertIn("sábado sí", d["cita_textual"])
+
     def test_nada(self):
         d = datos("Gracias por las subs. Un besazo enorme.")
         self.assertIsNone(d["anuncia_directo"])

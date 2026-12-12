@@ -17,12 +17,15 @@ CUANDO = re.compile(
 )
 ANUNCIO = re.compile(
     r"\b(directos?|stream\w*|nos vemos|volvemos|vuelvo|prendemos|prendo|encendemos|enciendo|"
-    r"estare|estaremos|jugamos|jugaremos|vamos a (jugar|estar|hacer|ver|seguir|reaccionar))\b"
+    r"estare|estaremos|jugamos|jugaremos|hacemos|seguimos|capitulo|vamos a (jugar|estar|hacer|ver|seguir|reaccionar))\b"
 )
 NEGACION = re.compile(
     r"\b(no (hay|habra|va a haber|hago|hare|voy a hacer|vamos a hacer|va a ver)( \w+)? (directo|stream\w*)|"
-    r"no (hay|habra) nada|no (voy a )?prendo|no voy a prender|no nos vemos|descanso|dia libre|sin directo)\b"
+    r"no (hay|habra) nada|no (voy a )?prendo|no voy a prender|no nos vemos|no estoy( en)?( mi)? casa|no estare|descanso|dia libre|sin directo)\b|"
+    r"\b(manana|hoy|lunes|martes|miercoles|jueves|viernes|sabado|domingo) no$"  # 'el domingo no'
 )
+AFIRMA = re.compile(r"\b(manana|hoy|lunes|martes|miercoles|jueves|viernes|sabado|domingo) si\b")
+DUDA = re.compile(r"\b(no se si|a lo mejor|quizas?|puede que|ya veremos)\b")
 
 
 def frases(texto):
@@ -52,29 +55,31 @@ def heuristica(todas, momento):
     for i, f in enumerate(todas):
         t = _limpia(f)
         fechas_frase = fechas.menciones(f, momento)
-        if NEGACION.search(t):
-            # 'manana no hay directo, nos vemos el lunes': lo negado es la primera parte.
-            trozo_no = next((c for c in re.split(r"[,;]|\bpero\b", f) if NEGACION.search(_limpia(c))), f)
-            negadas = fechas.menciones(trozo_no, momento) or fechas_frase[:1]
+        # La negacion vale por trozos: 'el domingo no, pero el sabado si'.
+        negados = [c for c in re.split(r"[,;]|\bpero\b", f) if NEGACION.search(_limpia(c))]
+        if negados:
+            negadas = [x for c in negados for x in fechas.menciones(c, momento)] or fechas_frase[:1]
             for fecha, _ in negadas:
                 sin_directo[fecha.isoformat()] = f
-            fechas_frase = [x for x in fechas_frase if x not in negadas]
+            dias_no = {fecha for fecha, _ in negadas}
+            fechas_frase = [x for x in fechas_frase if x[0] not in dias_no]
             if not fechas_frase:
                 candidatas.append((2, i, False, negadas[0] if negadas else None, f))
                 continue
         if not fechas_frase:
             continue
         vecinas = " ".join(_limpia(x) for x in todas[max(0, i - 1): i + 2])
-        if ANUNCIO.search(t):
+        if ANUNCIO.search(t) or AFIRMA.search(t):
             puntos = 3
         elif ANUNCIO.search(vecinas):
             puntos = 2
         else:
             continue
+        puntos += bool(AFIRMA.search(t)) - 2 * bool(DUDA.search(t))
         futura = [x for x in fechas_frase if x[1] != "hoy"]
         if futura:
             puntos += 2
-        candidatas.append((puntos, i, True, min(futura or fechas_frase), f))
+        candidatas.append((puntos, i, True, min(futura or fechas_frase, key=lambda x: x[0]), f))
     if not candidatas:
         return None, sin_directo
     # Gana la mejor puntuada; a igualdad, un anuncio positivo y la mas cercana al final.
