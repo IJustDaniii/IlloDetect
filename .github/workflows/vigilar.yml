@@ -1,0 +1,45 @@
+name: Vigilar directo y bot
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  vigilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: vigilar
+    outputs:
+      procesar: ${{ steps.vigilar.outputs.procesar }}
+      stream_id: ${{ steps.vigilar.outputs.stream_id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }} # lo ultimo, no el commit que habia al encolarse
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: pip install -q -r requirements.txt
+      - id: vigilar
+        run: python -m src.vigilar
+        env:
+          TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
+          TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      - run: bash .github/guardar.sh state.json "estado: actualizar state.json"
+
+  procesar:
+    needs: vigilar
+    if: needs.vigilar.outputs.procesar == 'true'
+    uses: ./.github/workflows/procesar.yml
+    with:
+      stream_id: ${{ needs.vigilar.outputs.stream_id }}
+    secrets: inherit
