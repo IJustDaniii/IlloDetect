@@ -6,29 +6,24 @@
   "inicio_directo": "2026-12-11T19:14:15+00:00",
   "fin_directo": "2026-12-12T00:08:25+00:00",
   "anuncia_directo": true,
-  "cuando": "el viernes",
-  "fecha_objetivo": "2026-12-18",
+  "cuando": "mañana",
+  "fecha_objetivo": "2026-12-12",
   "hora": null,
-  "tema": null,
-  "cita_textual": "Una vez más My brother Yo soy el último, tío Oh, ya está, ya está Oh, tío, qué locura Yo espero que con 55 palos sigamos haciendo estas tonterías, de verdad Yo lo espero con asiduidad Es que ahora no me escucha el Andrés, pero me ve Ay, Dios mío Bueno, señores, me piro Gracias por estar en esta nochecita de viernes de Les 4D, espero que os haya gustado Mañana yo mañana creo que va a haber stream mañana va a haber stream el domingo no, el domingo es que no estoy en mi casa pero el mañana sábado sí, mañana GTA 6 en principio, no sé que pase algo que yo creo que no mañana GTA 6 capítulo normal, creo que no voy a hacer ni una principal no sé si mañana hacer más easter eggs me flipó el otro día el directito de easter eggs la verdad, me encantó entonces lo mismo mañana hacemos easter eggs porque tengo muchas ganas de darme vuelta por el mapa y de seguir descubriendo gilipolleces, gilipolleces, ¿sabes?",
-  "confianza": 0.7,
+  "tema": "GTA 6",
+  "cita_textual": "El domingo no, el domingo es que no estoy en mi casa, pero el mañana, sábado sí, mañana GTA 6, ¿vale?",
+  "confianza": 0.75,
   "sin_directo": [
     {
-      "fecha": "2026-12-12",
-      "cita_textual": "Una vez más My brother Yo soy el último, tío Oh, ya está, ya está Oh, tío, qué locura Yo espero que con 55 palos sigamos haciendo estas tonterías, de verdad Yo lo espero con asiduidad Es que ahora no me escucha el Andrés, pero me ve Ay, Dios mío Bueno, señores, me piro Gracias por estar en esta nochecita de viernes de Les 4D, espero que os haya gustado Mañana yo mañana creo que va a haber stream mañana va a haber stream el domingo no, el domingo es que no estoy en mi casa pero el mañana sábado sí, mañana GTA 6 en principio, no sé que pase algo que yo creo que no mañana GTA 6 capítulo normal, creo que no voy a hacer ni una principal no sé si mañana hacer más easter eggs me flipó el otro día el directito de easter eggs la verdad, me encantó entonces lo mismo mañana hacemos easter eggs porque tengo muchas ganas de darme vuelta por el mapa y de seguir descubriendo gilipolleces, gilipolleces, ¿sabes?",
-      "cita_limpia": "Una vez más My brother Yo soy el último, tío Oh, ya está, ya está Oh, tío, qué locura Yo espero que con 55 palos sigamos haciendo estas tonterías, de verdad Yo lo espero con asiduidad Es que ahora no me escucha el Andrés, pero me ve Ay, Dios mío Bueno, señores, me piro Gracias por estar en esta nochecita de viernes de Les 4D, espero que os haya gustado Mañana yo mañana creo que va a haber stream mañana va a haber stream el domingo no, el domingo es que no estoy en mi casa pero el mañana sábado sí, mañana GTA 6 en principio, no sé que pase algo que yo creo que no mañana GTA 6 capítulo normal, creo que no voy a hacer ni una principal no sé si mañana hacer más easter eggs me flipó el otro día el directito de easter eggs la"
-    },
-    {
       "fecha": "2026-12-13",
-      "cita_textual": "Una vez más My brother Yo soy el último, tío Oh, ya está, ya está Oh, tío, qué locura Yo espero que con 55 palos sigamos haciendo estas tonterías, de verdad Yo lo espero con asiduidad Es que ahora no me escucha el Andrés, pero me ve Ay, Dios mío Bueno, señores, me piro Gracias por estar en esta nochecita de viernes de Les 4D, espero que os haya gustado Mañana yo mañana creo que va a haber stream mañana va a haber stream el domingo no, el domingo es que no estoy en mi casa pero el mañana sábado sí, mañana GTA 6 en principio, no sé que pase algo que yo creo que no mañana GTA 6 capítulo normal, creo que no voy a hacer ni una principal no sé si mañana hacer más easter eggs me flipó el otro día el directito de easter eggs la verdad, me encantó entonces lo mismo mañana hacemos easter eggs porque tengo muchas ganas de darme vuelta por el mapa y de seguir descubriendo gilipolleces, gilipolleces, ¿sabes?",
-      "cita_limpia": "Una vez más My brother Yo soy el último, tío Oh, ya está, ya está Oh, tío, qué locura Yo espero que con 55 palos sigamos haciendo estas tonterías, de verdad Yo lo espero con asiduidad Es que ahora no me escucha el Andrés, pero me ve Ay, Dios mío Bueno, señores, me piro Gracias por estar en esta nochecita de viernes de Les 4D, espero que os haya gustado Mañana yo mañana creo que va a haber stream mañana va a haber stream el domingo no, el domingo es que no estoy en mi casa pero el mañana sábado sí, mañana GTA 6 en principio, no sé que pase algo que yo creo que no mañana GTA 6 capítulo normal, creo que no voy a hacer ni una principal no sé si mañana hacer más easter eggs me flipó el otro día el directito de easter eggs la"
+      "cita_textual": "El domingo no, el domingo es que no estoy en mi casa, pero el mañana, sábado sí, mañana GTA 6, ¿vale?"
     }
   ],
   "frases_relacionadas": [
-    "Una vez más My brother Yo soy el último, tío Oh, ya está, ya está Oh, tío, qué locura Yo espero que con 55 palos sigamos haciendo estas tonterías, de verdad Yo lo espero con asiduidad Es que ahora no me escucha el Andrés, pero me ve Ay, Dios mío Bueno, señores, me piro Gracias por estar en esta nochecita de viernes de Les 4D, espero que os haya gustado Mañana yo mañana creo que va a haber stream mañana va a haber stream el domingo no, el domingo es que no estoy en mi casa pero el mañana sábado sí, mañana GTA 6 en principio, no sé que pase algo que yo creo que no mañana GTA 6 capítulo normal, creo que no voy a hacer ni una principal no sé si mañana hacer más easter eggs me flipó el otro día el directito de easter eggs la verdad, me encantó entonces lo mismo mañana hacemos easter eggs porque tengo muchas ganas de darme vuelta por el mapa y de seguir descubriendo gilipolleces, gilipolleces, ¿sabes?",
-    "Y ya, siguiente ya sí que hacemos historia, supongo."
+    "Mañana, GTA 6, capítulo normal, creo que no voy a hacer ni una principal.",
+    "No sé si mañana hacer más Easter eggs, me flipó el otro día el directo de Easter eggs, me encantó.",
+    "Entonces, lo mismo, mañana hacemos Easter eggs, Tengo ganas de darme vuelta y seguir descubriendo gilipollez.",
+    "Siguiente y así hacemos historia, supongo."
   ],
   "metodo": "llm+heuristica",
-  "cita_limpia": null,
-  "procesado_en": "2026-12-12T16:12:32+00:00"
+  "procesado_en": "2026-12-12T15:49:57+00:00"
 }
