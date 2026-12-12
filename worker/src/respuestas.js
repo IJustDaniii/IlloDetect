@@ -56,14 +56,50 @@ function citaORelacionadas(datos) {
   return cita(null);
 }
 
-export function resumen(datos) {
-  let cabecera = "No dijo cuándo es el próximo directo.";
-  if (datos.anuncia_directo) {
-    cabecera = `Próximo directo: ${datos.fecha_objetivo ? bonita(datos.fecha_objetivo) : datos.cuando}.`;
-  } else if (datos.anuncia_directo === false) {
-    cabecera = "Dijo que no habrá directo.";
+const negadoEl = (datos, dia) => (datos.sin_directo ?? []).find((n) => n.fecha === dia);
+
+// Si o no para ese dia, con el proximo directo si lo dijo. null si no se sabe.
+function sobreElDia(datos, dia, nombre) {
+  const objetivo = datos.fecha_objetivo;
+  const anuncia = datos.anuncia_directo && objetivo;
+  if (anuncia && objetivo === dia) {
+    return `✅ Sí: dijo que ${nombre} hay directo.${detalle(datos)}\n\n${cita(datos.cita_textual, datos.cita_limpia)}`;
   }
-  return `${cabecera}${detalle(datos)}\n\n${citaORelacionadas(datos)}\n${origen(datos)}`;
+  const negado = negadoEl(datos, dia);
+  if (anuncia && objetivo > dia) {
+    const motivo = negado ? `dijo que ${nombre} no hay directo` : `${nombre} no, que él haya dicho`;
+    const citas = negado ? [cita(negado.cita_textual, negado.cita_limpia)] : [];
+    const anuncio = cita(datos.cita_textual, datos.cita_limpia);
+    if (!citas.includes(anuncio)) citas.push(anuncio);
+    return `❌ No: ${motivo}.\n📅 Próximo directo: ${bonita(objetivo)}.${detalle(datos)}\n\n${citas.join("\n")}`;
+  }
+  if (negado) {
+    return `❌ No: dijo que ${nombre} no hay directo.\n\n${cita(negado.cita_textual, negado.cita_limpia)}`;
+  }
+  return null;
+}
+
+// Aviso de fin de directo y /ultimo: responde por hoy, o por manana si el anuncio es para manana.
+export function resumen(datos, ahora = new Date()) {
+  const hoy = enMadrid(ahora).iso;
+  const manana = sumar(hoy, 1);
+  const objetivo = datos.anuncia_directo ? datos.fecha_objetivo : null;
+  let cuerpo;
+  if (objetivo === manana && !negadoEl(datos, hoy)) {
+    cuerpo = sobreElDia(datos, manana, "mañana");
+  } else if (objetivo && objetivo < hoy) {
+    cuerpo = `📅 El último anuncio fue para el ${bonita(objetivo)}, que ya pasó.\n\n` +
+      cita(datos.cita_textual, datos.cita_limpia);
+  } else {
+    cuerpo = sobreElDia(datos, hoy, "hoy");
+    if (!cuerpo && negadoEl(datos, manana)) cuerpo = sobreElDia(datos, manana, "mañana");
+  }
+  if (!cuerpo) {
+    const cabecera = datos.anuncia_directo === false
+      ? "❌ No: dijo que no habrá directo." : "🤷 No dijo cuándo es el próximo directo.";
+    cuerpo = `${cabecera}\n\n${citaORelacionadas(datos)}`;
+  }
+  return `${cuerpo}\n${origen(datos)}`;
 }
 
 export function diaPreguntado(texto, hoy) {
@@ -93,7 +129,7 @@ export function responder(texto, datos, directo, ahora = new Date()) {
   if (!datos) return vivo || "Ahora no está en directo y todavía no he analizado ningún VOD.";
 
   if (texto.trim().startsWith("/ultimo") || t.includes("que dijo") || t.includes("ultimo")) {
-    return (vivo ? `${vivo}\n\n` : "") + resumen(datos);
+    return (vivo ? `${vivo}\n\n` : "") + resumen(datos, ahora);
   }
 
   const [dia, nombre] = diaPreguntado(texto, enMadrid(ahora).iso);
@@ -101,20 +137,11 @@ export function responder(texto, datos, directo, ahora = new Date()) {
     return `${vivo}\n\nLo último que dijo al cerrar:\n${citaORelacionadas(datos)}\n${origen(datos)}`;
   }
 
-  const negado = (datos.sin_directo ?? []).find((n) => n.fecha === dia);
-  const objetivo = datos.fecha_objetivo;
-  let cuerpo;
-  if (datos.anuncia_directo && objetivo === dia) {
-    cuerpo = `✅ Sí: dijo que ${nombre} hay directo.${detalle(datos)}\n\n${cita(datos.cita_textual, datos.cita_limpia)}`;
-  } else if (negado) {
-    cuerpo = `❌ No: dijo que ${nombre} no hay directo.\n\n${cita(negado.cita_textual, negado.cita_limpia)}`;
-  } else if (datos.anuncia_directo && objetivo && objetivo > dia) {
-    cuerpo = `Sobre ${nombre} no dijo nada claro; anunció el próximo para el ${bonita(objetivo)}.` +
-      `${detalle(datos)}\n\n${cita(datos.cita_textual, datos.cita_limpia)}`;
-  } else if (datos.anuncia_directo && objetivo) {
-    cuerpo = `🤷 No sé nada de ${nombre}. Lo último fue un anuncio para el ${bonita(objetivo)}, ` +
+  let cuerpo = sobreElDia(datos, dia, nombre);
+  if (!cuerpo && datos.anuncia_directo && datos.fecha_objetivo) {
+    cuerpo = `🤷 No sé nada de ${nombre}. Lo último fue un anuncio para el ${bonita(datos.fecha_objetivo)}, ` +
       `que ya pasó.\n\n${cita(datos.cita_textual, datos.cita_limpia)}`;
-  } else {
+  } else if (!cuerpo) {
     cuerpo = `🤷 No dijo nada claro sobre ${nombre}.\n\n${citaORelacionadas(datos)}`;
   }
   const prefijo = vivo ? `${vivo}\n\n` : nombre === "hoy" ? "Ahora no está en directo.\n" : "";

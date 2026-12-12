@@ -118,6 +118,19 @@ class Bot(unittest.TestCase):
         self.assertEqual(r.count("💬"), 1)
         self.assertNotIn("Literal", r)
 
+    def test_no_con_proximo(self):
+        d = datos("Mañana no hay directo, nos vemos el lunes.")
+        domingo = datetime(2026, 12, 13, 12, tzinfo=ZONA)
+        for r in (respuestas.responder("hoy hay directo?", d, None, domingo), respuestas.resumen(d, domingo)):
+            self.assertIn("❌ No: dijo que hoy no hay directo.", r)
+            self.assertIn("📅 Próximo directo: lunes 14 de diciembre.", r)
+
+    def test_aviso_dice_si(self):
+        d = datos("Mañana hay directo.")
+        self.assertTrue(respuestas.resumen(d, NOCHE).startswith("✅ Sí: dijo que mañana hay directo."))
+        self.assertTrue(respuestas.resumen(d, datetime(2026, 12, 13, 1, tzinfo=ZONA))
+                        .startswith("✅ Sí: dijo que hoy hay directo."))
+
     def test_en_vivo(self):
         r = respuestas.responder("hay directo?", datos("Mañana hay directo."), {"title": "X"}, NOCHE)
         self.assertIn("en directo ahora", r)
