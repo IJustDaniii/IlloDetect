@@ -10,20 +10,22 @@
   "fecha_objetivo": "2026-12-12",
   "hora": null,
   "tema": "GTA 6",
-  "cita_textual": "El domingo no, el domingo es que no estoy en mi casa, pero el mañana, sábado sí, mañana GTA 6, ¿vale?",
-  "confianza": 0.75,
+  "cita_textual": "yo mañana creo que va a haber stream mañana va a haber stream el domingo no, el domingo es que no estoy en mi casa pero el mañana sábado sí,",
+  "confianza": 0.7,
   "sin_directo": [
     {
       "fecha": "2026-12-13",
-      "cita_textual": "El domingo no, el domingo es que no estoy en mi casa, pero el mañana, sábado sí, mañana GTA 6, ¿vale?"
+      "cita_textual": "yo mañana creo que va a haber stream mañana va a haber stream el domingo no, el domingo es que no estoy en mi casa pero el mañana sábado sí,",
+      "cita_limpia": null
     }
   ],
   "frases_relacionadas": [
-    "Mañana, GTA 6, capítulo normal, creo que no voy a hacer ni una principal.",
-    "No sé si mañana hacer más Easter eggs, me flipó el otro día el directo de Easter eggs, me encantó.",
-    "Entonces, lo mismo, mañana hacemos Easter eggs, Tengo ganas de darme vuelta y seguir descubriendo gilipollez.",
-    "Siguiente y así hacemos historia, supongo."
+    "mañana GTA 6",
+    "mañana GTA 6, capítulo normal creo que no voy a hacer ni una principal no sé si mañana hacer más easter eggs me flipó el otro día el directito de",
+    "entonces lo mismo mañana hacemos easter eggs porque tengo muchas ganas de darme vuelta por el mapa y de seguir descubriendo",
+    "y ya siguiente ya sí que hacemos historia supongo no sé ya iremos viendo da igual gracias a todos"
   ],
   "metodo": "llm+heuristica",
-  "procesado_en": "2026-12-12T15:49:57+00:00"
+  "cita_limpia": null,
+  "procesado_en": "2026-12-12T16:17:55+00:00"
 }
