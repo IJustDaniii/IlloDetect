@@ -326,6 +326,25 @@ def combinar(modelo, base, sin_directo, todas, momento):
     return res
 
 
+def actividad_posible(frases, objetivo, momento):
+    """Solo acepta una propuesta vinculada al día anunciado."""
+    for frase in frases:
+        if {d.isoformat() for d, _ in fechas.menciones(frase, momento)} != {objetivo}:
+            continue
+        propuesta = re.search(
+            r"\b(?:no sé si|igual|lo mismo|a lo mejor|quizás?),?\s+(?:el )?"
+            r"(?:mañana|lunes|martes|miércoles|jueves|viernes|sábado|domingo)\s+"
+            r"(hacer|hacemos|jugar|jugamos|buscar|buscamos|ver|vemos)\s+"
+            r"([^,;.!?¿¡]{3,48})(?=[,;.!?¿¡]|$)", frase, re.I)
+        if not propuesta:
+            continue
+        verbo, objeto = propuesta.groups()
+        if re.search(r"\b(no|si|pero|aunque|directo|stream|nada|algo|porque|o sea)\b", fechas.normalizar(objeto)):
+            continue
+        verbo = {"hacemos":"hacer", "jugamos":"jugar", "buscamos":"buscar", "vemos":"ver"}.get(verbo.lower(), verbo.lower())
+        return f"{verbo} {objeto.strip()}"
+
+
 def extraer(texto, momento, usar_llm=True):
     """momento: fin del directo en hora de Madrid."""
     todas = frases(texto)
@@ -346,6 +365,9 @@ def extraer(texto, momento, usar_llm=True):
     if resultado["anuncia_directo"]:
         # Las reglas mandan: el modelo no siempre saca el tema.
         resultado["tema"] = tema_por_reglas(todas, resultado["fecha_objetivo"], momento) or resultado["tema"]
+        actividad = actividad_posible(todas, resultado["fecha_objetivo"], momento)
+        if actividad and not resultado.get("actividad"):
+            resultado["actividad"] = actividad
     resultado["sin_directo"] = [{"fecha": k, "cita_textual": v} for k, v in sorted(sin_directo.items())]
     if resultado.get("anuncia_directo") and DUDA.search(_limpia(resultado["cita_textual"])):
         resultado["tentativo"] = True

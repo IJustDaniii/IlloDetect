@@ -67,6 +67,11 @@ class Prevision(unittest.TestCase):
         self.assertTrue(d["anuncia_directo"])
         self.assertFalse(d["sin_directo"])
 
+    def test_opcion_no_es_promesa(self):
+        d = extraer("Mañana hay directo. Entonces lo mismo, mañana hacemos easter eggs ¿sabes?", sabado(20), False)
+        self.assertEqual(d["actividad"], "hacer easter eggs")
+        self.assertIn("posibilidad", responder("mañana", d, None, sabado(20)))
+
     def test_detalles_verificados(self):
         texto = "Mañana hay directo para jugar a Minecraft."
         with patch("src.extraer.limpiar", return_value=None), patch("src.extraer.llm", return_value={
