@@ -1,7 +1,6 @@
 import { archivo } from "./archivo.js";
 export { Archivo } from "./archivo.js";
-// Bot de Telegram por webhook. Contesta dentro de la propia respuesta HTTP,
-// asi que no necesita el token del bot.
+// Confirma el webhook antes de esperar la inferencia y responde mediante sendMessage.
 import { responder } from "./respuestas.js";
 
 let tokenTwitch = null; // se reutiliza mientras viva la instancia
@@ -45,30 +44,46 @@ async function leer(env, ruta) {
   return r.json();
 }
 
-async function contestar(texto, env) {
-  let directo;
-  try {
-    directo = await directoActual(env);
-  } catch {
-    return "⚠️ No he podido comprobar Twitch. Prueba de nuevo en un momento.";
-  }
-  if (directo) return responder(texto, null, directo);
-  const [datos, estado] = await Promise.allSettled([
-    leer(env, "data/ultimo_directo.json"), leer(env, "state.json"),
+async function contestar(texto, env, id) {
+  const borrar = texto.trim().startsWith("/olvida");
+  const [vivo,datos,estado] = borrar ? [] : await Promise.allSettled([
+    directoActual(env), leer(env, "data/ultimo_directo.json"), leer(env, "state.json")
   ]);
-  if (datos.status === "rejected") {
-    return "Ahora está desconectado. No he podido consultar el último análisis.";
+  if (!borrar && vivo.status === "rejected") return "⚠️ No he podido comprobar Twitch. Prueba en un momento.";
+  const directo = vivo?.value;
+  const d = datos?.value;
+  const e = estado?.value || {};
+  const base = () => responder(texto,d,directo,new Date(),e);
+  if (!borrar && !directo && datos.status === "rejected") return "No he podido consultar el último análisis.";
+  if (!env.ARCHIVO) return base();
+  try {
+    const r = await archivo(env,{op:"chat",texto,datos:d,directo,estado:e,id});
+    if (!r.ok) throw new Error();
+    const salida = await r.json();
+    return salida.duplicado ? null : salida.texto;
+  } catch {
+    if (borrar) return "No he podido borrar el historial. Prueba otra vez.";
+    return "⚠️ IA temporalmente no disponible.\n" + base();
   }
-  return responder(texto, datos.value, null, new Date(), estado.value || {});
+}
+
+async function enviar(env, mensaje) {
+  const texto = await contestar(mensaje.text,env,mensaje.message_id);
+  if (!texto) return;
+  const r = await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/sendMessage", {
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({chat_id:mensaje.chat.id,text:texto.slice(0,4000),link_preview_options:{is_disabled:true}})
+  });
+  if (!r.ok) console.warn("Telegram HTTP",r.status);
 }
 
 export default {
-  async fetch(peticion, env) {
+  async fetch(peticion, env, ctx) {
     if (new URL(peticion.url).pathname === "/archivo") {
       if (!env.ARCHIVO_KEY || peticion.headers.get("Authorization") !== "Bearer " + env.ARCHIVO_KEY)
         return new Response(null,{status:403});
       const p = await peticion.json();
-      if (!["estado","guardar","prueba"].includes(p.op)) return new Response(null,{status:400});
+      if (!["estado","guardar","prueba","informe"].includes(p.op)) return new Response(null,{status:400});
       return archivo(env,p);
     }
     // Solo Telegram conoce este secreto (se fija al registrar el webhook).
@@ -79,6 +94,10 @@ export default {
     const mensaje = (await peticion.json().catch(() => null))?.message;
     // Solo mi chat. A los demas se les ignora en silencio.
     if (!mensaje?.text || String(mensaje.chat?.id) !== String(env.TELEGRAM_CHAT_ID).trim()) {
+      return new Response("ok");
+    }
+    if (ctx && env.TELEGRAM_BOT_TOKEN) {
+      ctx.waitUntil(enviar(env,mensaje).catch(()=>console.warn("Error de entrega")));
       return new Response("ok");
     }
     const texto = await contestar(mensaje.text, env);

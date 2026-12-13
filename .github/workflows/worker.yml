@@ -59,7 +59,7 @@ jobs:
           echo "::add-mask::$WEBHOOK_SECRET"
           export WEBHOOK_SECRET
           jq -n '{TWITCH_CLIENT_ID: env.TWITCH_CLIENT_ID, TWITCH_CLIENT_SECRET: env.TWITCH_CLIENT_SECRET,
-                  ARCHIVO_KEY: env.ARCHIVO_KEY, TELEGRAM_CHAT_ID: env.TELEGRAM_CHAT_ID, WEBHOOK_SECRET: env.WEBHOOK_SECRET}
+                  TELEGRAM_BOT_TOKEN: env.TELEGRAM_BOT_TOKEN, ARCHIVO_KEY: env.ARCHIVO_KEY, TELEGRAM_CHAT_ID: env.TELEGRAM_CHAT_ID, WEBHOOK_SECRET: env.WEBHOOK_SECRET}
                  + (if (env.GH_DISPATCH_TOKEN // "") != "" then {GH_DISPATCH_TOKEN: env.GH_DISPATCH_TOKEN} else {} end)' \
             | npx --yes "$WRANGLER" secret bulk
 
@@ -84,5 +84,5 @@ jobs:
           esac
 
           curl -fsS --retry 3 "$url/archivo" -H "Authorization: Bearer $ARCHIVO_KEY" \
-            -H "Content-Type: application/json" -d '{"op":"prueba"}' | jq -e '.ok' >/dev/null
+            -H "Content-Type: application/json" -d '{"op":"prueba"}' | jq -e '.ok and .memoria' >/dev/null
           echo "IA y almacenamiento verificados"
