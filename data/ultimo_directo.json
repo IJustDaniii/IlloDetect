@@ -10,11 +10,14 @@
   "fecha_objetivo": "2026-12-12",
   "hora": null,
   "tema": "GTA 6",
+  "tentativo": true,
+  "actividad": "hacer más easter eggs",
   "cita_textual": "El domingo no, el domingo es que no estoy en mi casa, pero el mañana, sábado sí, mañana GTA 6, ¿vale?",
   "confianza": 0.7,
   "sin_directo": [
     {
       "fecha": "2026-12-13",
+      "motivo": "estará fuera de casa",
       "cita_textual": "El domingo no, el domingo es que no estoy en mi casa, pero el mañana, sábado sí, mañana GTA 6, ¿vale?",
       "cita_limpia": "El domingo no, el domingo es que no estoy en mi casa, pero el mañana, sábado sí, mañana GTA 6."
     }

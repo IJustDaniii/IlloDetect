@@ -32,4 +32,9 @@ const sinToken = llamadas.filter((u) => u.includes("dispatches")).length;
 await worker.scheduled({}, { ...env, GH_DISPATCH_TOKEN: "g" });
 const conToken = llamadas.filter((u) => u.includes("dispatches")).length;
 
-process.stdout.write(JSON.stringify({ respuestas, sinSecreto, ajeno, mio, sinToken, conToken }));
+globalThis.fetch = async () => new Response(null, {status:503});
+const fallo = JSON.parse((await pedir("s", 7)).cuerpo).text;
+globalThis.fetch = async url => String(url).includes("helix")
+  ? Response.json({data:[{title:"En vivo"}]}) : new Response(null, {status:503});
+const vivo = JSON.parse((await pedir("s", 7)).cuerpo).text;
+process.stdout.write(JSON.stringify({ respuestas, fallo, vivo, sinSecreto, ajeno, mio, sinToken, conToken }));

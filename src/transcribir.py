@@ -32,7 +32,8 @@ def transcribir(ruta):
 
     modelo = WhisperModel(MODELO_WHISPER, device="cpu", compute_type="int8")
     segmentos, _ = modelo.transcribe(
-        _leer_wav(ruta), language="es", beam_size=5, vad_filter=True,
-        condition_on_previous_text=False, word_timestamps=True
+        _leer_wav(ruta), language="es", beam_size=7, vad_filter=True,
+        condition_on_previous_text=False, word_timestamps=True,
+        hallucination_silence_threshold=2.0, hotwords="IlloJuan, Twitch, stream, directo",
     )
     return unir_palabras((p.start, p.end, p.word) for s in segmentos for p in s.words or [])

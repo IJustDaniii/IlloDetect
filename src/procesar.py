@@ -85,7 +85,7 @@ def procesar():
     }
     print(almacen.json.dumps(datos, ensure_ascii=False, indent=2))
     guardar_si_es_reciente(datos)
-    if env("AVISAR", "1") == "1":
+    if env("AVISAR", "1") == "1" and (url or not twitch.directo(CANAL)):
         telegram.enviar("📺 Directo terminado.\n\n" + respuestas.resumen(datos))
 
 
@@ -93,7 +93,8 @@ def main():
     try:
         procesar()
     except Exception as e:
-        telegram.enviar(f"⚠️ IlloDetect: fallo al procesar el VOD.\n{type(e).__name__}: {str(e)[:500]}")
+        if env("AVISAR", "1") == "1":
+            telegram.enviar(f"⚠️ IlloDetect: fallo al procesar el VOD.\n{type(e).__name__}: {str(e)[:500]}")
         print(f"::error::{type(e).__name__}: {e}")
         sys.exit(1)
 

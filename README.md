@@ -2,7 +2,7 @@
 
 Cuando **illojuan** termina un directo, este repo transcribe los últimos 3 minutos del VOD,
 detecta si ha dicho cuándo es el siguiente y lo guarda. Un bot de Telegram contesta
-«¿hoy hay directo?» con la cita literal.
+«¿hoy hay directo?» con el estado real y una previsión sin transcripción.
 
 El trabajo corre en GitHub Actions (el bot, opcionalmente, en un Worker). Sin servidores y sin APIs de IA de pago.
 
@@ -16,7 +16,7 @@ El trabajo corre en GitHub Actions (el bot, opcionalmente, en un Worker). Sin se
 3. El resultado queda en `data/ultimo_directo.json` (sin audio ni transcripción completa).
 
 Qwen también deja la cita legible (`cita_limpia`). Solo se acepta si no añade palabras con
-contenido ni pierde días, horas o negaciones; si no pasa ese filtro, el bot enseña la literal
+contenido ni pierde días, horas o negaciones; si no pasa ese filtro, se conserva la literal solo para auditar el análisis
 (que siempre queda guardada en `cita_textual`).
 
 Las fechas las calcula Python a partir de la fecha del directo (hora de Madrid; antes de las
@@ -75,13 +75,23 @@ con [`deleteWebhook`](https://core.telegram.org/bots/api#deletewebhook) y borrar
 ## Límites
 
 - Si illojuan no dice nada sobre el siguiente directo en los últimos 3 minutos, el bot lo dice.
-- Whisper y el modelo pequeño se equivocan a veces: por eso se muestra la cita.
+- Whisper y Qwen pueden equivocarse. Usa /vod para comprobar el original.
 - Si el VOD está borrado, es solo para subs o Twitch bloquea yt-dlp, se reintenta y te avisa.
 - GitHub desactiva los cron de repos sin actividad durante 60 días.
 - El repo es público: `data/ultimo_directo.json` y los logs se pueden ver. No contienen claves,
   tu chat_id ni tus mensajes.
 
+## Criterios de respuesta
+
+- Twitch tiene prioridad sobre cualquier previsión. Si hay directo se muestran título, categoría, duración y enlace. Si falla la consulta, se indica el fallo.
+- Desde las 21:30 en Madrid, sin emisión registrada ese día, el bot estima que probablemente ya no abra. Una hora anunciada igual o posterior retrasa el aviso hasta 30 minutos después de esa hora. Es una estimación al preguntar, sin aviso automático de cancelación.
+- Qwen procesa el cierre en GitHub. Clasifica dudas y propone detalles que el código contrasta con la transcripción. Las correcciones posteriores pueden invalidar un anuncio anterior. Las citas no se envían a Telegram.
+- El Worker clasifica las preguntas con ejemplos locales y similitud de trigramas. Las respuestas combinan el análisis guardado y la hora local. No se envían preguntas a proveedores de IA. Prueba «¿a qué hora abre?», «¿a qué juega?», «¿por qué no abre?», «¿ayer hubo directo?» o /vod.
+- Solo se conserva el último VOD. La ausencia de registro no demuestra una cancelación. /ultimo resume lo anunciado en el cierre.
+
 ## Desarrollo
+
+Python 3.12 y Node.js 22 o superior. El Worker y los avisos de Python comparten el motor de respuestas de JavaScript mediante worker/cli.mjs.
 
 ```powershell
 python -m unittest -v

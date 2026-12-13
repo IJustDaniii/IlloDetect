@@ -6,7 +6,7 @@ let tokenTwitch = null; // se reutiliza mientras viva la instancia
 
 async function pedirToken(env) {
   const r = await fetch("https://id.twitch.tv/oauth2/token", {
-    method: "POST",
+    method: "POST", signal: AbortSignal.timeout(3000),
     body: new URLSearchParams({
       client_id: env.TWITCH_CLIENT_ID,
       client_secret: env.TWITCH_CLIENT_SECRET,
@@ -21,6 +21,7 @@ async function directoActual(env) {
   for (let intento = 0; intento < 2; intento++) {
     tokenTwitch ??= await pedirToken(env);
     const r = await fetch(`https://api.twitch.tv/helix/streams?user_login=${encodeURIComponent(env.CANAL)}`, {
+      signal: AbortSignal.timeout(3000),
       headers: { "Client-Id": env.TWITCH_CLIENT_ID, Authorization: `Bearer ${tokenTwitch}` },
     });
     if (r.status === 401) {
@@ -33,9 +34,9 @@ async function directoActual(env) {
   throw new Error("Twitch rechaza el token");
 }
 
-async function ultimoDirecto(env) {
-  const r = await fetch(`https://raw.githubusercontent.com/${env.REPO}/main/data/ultimo_directo.json`, {
-    cf: { cacheTtl: 60 },
+async function leer(env, ruta) {
+  const r = await fetch(`https://raw.githubusercontent.com/${env.REPO}/main/${ruta}`, {
+    cf: { cacheTtl: 30 }, signal: AbortSignal.timeout(3500),
   });
   if (r.status === 404) return null;
   if (!r.ok) throw new Error(`GitHub HTTP ${r.status}`);
@@ -43,17 +44,20 @@ async function ultimoDirecto(env) {
 }
 
 async function contestar(texto, env) {
-  const [datos, directo] = await Promise.allSettled([ultimoDirecto(env), directoActual(env)]);
+  let directo;
+  try {
+    directo = await directoActual(env);
+  } catch {
+    return "⚠️ No he podido comprobar Twitch. Prueba de nuevo en un momento.";
+  }
+  if (directo) return responder(texto, null, directo);
+  const [datos, estado] = await Promise.allSettled([
+    leer(env, "data/ultimo_directo.json"), leer(env, "state.json"),
+  ]);
   if (datos.status === "rejected") {
-    console.log(datos.reason.message);
-    return "⚠️ No he podido leer los datos guardados. Prueba en un rato.";
+    return "Ahora está desconectado. No he podido consultar el último análisis.";
   }
-  let aviso = "";
-  if (directo.status === "rejected") {
-    console.log(directo.reason.message);
-    aviso = "⚠️ No he podido mirar en Twitch si está en directo ahora.\n\n";
-  }
-  return aviso + responder(texto, datos.value, directo.value ?? null);
+  return responder(texto, datos.value, null, new Date(), estado.value || {});
 }
 
 export default {

@@ -61,7 +61,7 @@ def atender_bot(directo):
             continue
         if time.time() - mensaje.get("date", 0) > 24 * 3600:
             continue
-        telegram.enviar(respuestas.responder(mensaje["text"], datos, directo))
+        telegram.enviar(respuestas.responder(mensaje["text"], datos, directo, estado=almacen.cargar(ESTADO)))
         contestados += 1
     if novedades:  # confirma lo leido para que no se repita
         telegram.actualizaciones(offset=novedades[-1]["update_id"] + 1)

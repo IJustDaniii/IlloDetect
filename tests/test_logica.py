@@ -103,33 +103,33 @@ class Bot(unittest.TestCase):
     def test_hoy(self):
         d = datos("Mañana hay directo a las 6.")
         r = respuestas.responder("¿hay directo hoy?", d, None, datetime(2026, 12, 13, 12, tzinfo=ZONA))
-        self.assertIn("Sí", r)
-        self.assertIn("«Mañana hay directo a las 6.»", r)
+        self.assertIn("Anunció directo", r)
+        self.assertIn("A las 6", r)
 
     def test_anuncio_caducado(self):
         d = datos("Mañana hay directo.")
         r = respuestas.responder("hoy hay directo?", d, None, datetime(2026, 12, 20, 12, tzinfo=ZONA))
-        self.assertIn("ya pasó", r)
+        self.assertIn("No tengo un anuncio claro", r)
 
-    def test_una_sola_cita(self):
+    def test_sin_transcripcion(self):
         d = {**datos("Mañana hay directo, ¿vale?"), "cita_limpia": "Mañana hay directo."}
         r = respuestas.responder("hoy?", d, None, datetime(2026, 12, 13, 12, tzinfo=ZONA))
-        self.assertIn("«Mañana hay directo.»", r)
-        self.assertEqual(r.count("💬"), 1)
+        self.assertNotIn("«", r)
+        self.assertEqual(r.count("💬"), 0)
         self.assertNotIn("Literal", r)
 
     def test_no_con_proximo(self):
         d = datos("Mañana no hay directo, nos vemos el lunes.")
         domingo = datetime(2026, 12, 13, 12, tzinfo=ZONA)
         for r in (respuestas.responder("hoy hay directo?", d, None, domingo), respuestas.resumen(d, domingo)):
-            self.assertIn("❌ No: dijo que hoy no hay directo.", r)
-            self.assertIn("📅 Próximo directo: lunes 14 de diciembre.", r)
+            self.assertIn("❌ Dijo que hoy no habría directo.", r)
+            self.assertIn("📅 Anunció directo para el lunes 14 de diciembre.", r)
 
     def test_aviso_dice_si(self):
         d = datos("Mañana hay directo.")
-        self.assertTrue(respuestas.resumen(d, NOCHE).startswith("✅ Sí: dijo que mañana hay directo."))
+        self.assertTrue(respuestas.resumen(d, NOCHE).startswith("📅 Anunció directo para mañana."))
         self.assertTrue(respuestas.resumen(d, datetime(2026, 12, 13, 1, tzinfo=ZONA))
-                        .startswith("✅ Sí: dijo que hoy hay directo."))
+                        .startswith("📅 Anunció directo para hoy."))
 
     def test_en_vivo(self):
         r = respuestas.responder("hay directo?", datos("Mañana hay directo."), {"title": "X"}, NOCHE)

@@ -19,7 +19,7 @@ DICHOS = [
 PREGUNTAS = ["¿hoy hay directo?", "¿y mañana?", "pasado mañana?", "¿el domingo hay directo?",
              "el lunes", "¿qué dijo?", "/ultimo", "/start", "por la mañana hay directo?"]
 MOMENTOS = [datetime(2026, 12, 12, 17, tzinfo=ZONA), datetime(2026, 12, 13, 0, 30, tzinfo=ZONA),
-            datetime(2026, 12, 20, 12, tzinfo=ZONA)]
+            datetime(2026, 12, 20, 12, tzinfo=ZONA), datetime(2026, 12, 12, 21, 30, tzinfo=ZONA)]
 VIVO = {"title": "T", "game_name": "G", "user_login": "illojuan"}
 
 
@@ -51,16 +51,18 @@ class Worker(unittest.TestCase):
         cls.salida = json.loads(r.stdout)
 
     def test_mismas_respuestas_que_python(self):
-        for caso, obtenida in zip(self.casos, self.salida["respuestas"], strict=True):
-            esperada = respuestas.responder(caso["texto"], caso["datos"], caso["directo"],
-                                            datetime.fromisoformat(caso["ahora"]))
-            self.assertEqual(obtenida, esperada, (caso["texto"], caso["ahora"]))
+        self.assertEqual(self.salida["respuestas"], respuestas.lote(self.casos))
 
     def test_solo_telegram_y_solo_mi_chat(self):
         self.assertEqual(self.salida["sinSecreto"]["estado"], 403)
         self.assertEqual(self.salida["ajeno"]["cuerpo"], "ok")
         mio = json.loads(self.salida["mio"]["cuerpo"])
         self.assertEqual((mio["method"], mio["chat_id"]), ("sendMessage", 7))
+
+    def test_fallos_de_red(self):
+        self.assertIn("comprobar Twitch", self.salida["fallo"])
+        self.assertNotIn("desconectado", self.salida["fallo"])
+        self.assertIn("en directo ahora", self.salida["vivo"])
 
     def test_cron_solo_con_token(self):
         self.assertEqual((self.salida["sinToken"], self.salida["conToken"]), (0, 1))
