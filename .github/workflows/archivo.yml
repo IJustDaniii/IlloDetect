@@ -1,0 +1,67 @@
+name: Analizar directo completo
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      tramos:
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      lista: ${{ steps.plan.outputs.plan }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: plan
+        env:
+          TRAMOS: ${{ inputs.tramos }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          ARCHIVO_KEY: ${{ secrets.ARCHIVO_KEY }}
+        run: |
+          if [ -n "$TRAMOS" ]; then
+            echo "plan=$TRAMOS" >> "$GITHUB_OUTPUT"
+          else
+            python -m pip install -q requests
+            python -m src.archivo plan
+          fi
+
+  transcribir:
+    needs: plan
+    if: needs.plan.outputs.lista != '[]'
+    strategy:
+      max-parallel: 10
+      fail-fast: false
+      matrix:
+        tramo: ${{ fromJSON(needs.plan.outputs.lista) }}
+    concurrency:
+      group: voz-${{ matrix.tramo.vod }}-${{ matrix.tramo.inicio }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/huggingface
+          key: voz-small-v1
+      - run: |
+          pip install -q faster-whisper==1.2.1 requests yt-dlp imageio-ffmpeg
+          ln -s "$(python -c 'import imageio_ffmpeg as f;print(f.get_ffmpeg_exe())')" "$RUNNER_TEMP/ffmpeg"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Transcribir e indexar en privado
+        run: python -m src.archivo tramo
+        env:
+          VOD: ${{ matrix.tramo.vod }}
+          INICIO: ${{ matrix.tramo.inicio }}
+          FIN: ${{ matrix.tramo.fin }}
+          ARCHIVO_KEY: ${{ secrets.ARCHIVO_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          HF_HUB_DISABLE_XET: "1"
