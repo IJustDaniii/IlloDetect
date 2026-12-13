@@ -20,6 +20,13 @@ class Prevision(unittest.TestCase):
             "sin_directo": [{"fecha": "2026-12-13", "motivo": "estará fuera de casa"}],
         }
 
+    def test_ayer_y_horarios(self):
+        domingo = datetime(2026, 12, 13, 12, tzinfo=ZONA)
+        self.assertIn("anunciado para ayer", responder("¿Ayer hubo directo?", self.d, None, domingo))
+        estado = {"inicios": {f"2026-12-{i:02}": f"{i+8}:30" for i in range(8,13)}}
+        self.assertIn("20:30", responder("¿Ayer hubo directo?", self.d, None, domingo, estado))
+        self.assertIn("17:30 a 19:30", responder("/horario", self.d, None, domingo, estado))
+
     def test_sabado(self):
         self.assertIn("GTA 6", responder("hoy", self.d, None, sabado(21,29)))
         tarde = responder("hoy", self.d, None, sabado(21,30))

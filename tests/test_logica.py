@@ -139,6 +139,13 @@ class Bot(unittest.TestCase):
 class Vigilancia(unittest.TestCase):
     VODS = [{"id": "v2", "stream_id": "s2"}]
 
+    def test_historial_madrid(self):
+        lista = [{"id": "v2", "created_at": "2026-07-01T22:55:00Z"},
+                 {"id": "v1", "created_at": "2026-07-01T22:15:00Z"},
+                 {"id": "v0", "created_at": "2026-01-01T22:15:00Z"}]
+        estado, _, _ = vigilar.decidir({}, None, lista, {"vod_id": "v2"}, 10_000)
+        self.assertEqual(estado["inicios"], {"2026-07-02": "00:15", "2026-01-01": "23:15"})
+
     def test_fin_de_directo(self):
         estado, lanzar, _ = vigilar.decidir({"en_directo": True, "stream_id": "s2"}, None, self.VODS, {}, 10_000)
         self.assertEqual(lanzar, "s2")

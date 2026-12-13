@@ -1,9 +1,10 @@
 """Se ejecuta cada 5 minutos: detecta el fin del directo y atiende el bot."""
 import os
 import time
+from datetime import datetime
 
 from . import almacen, respuestas, telegram
-from .config import CANAL, DATOS, ESTADO
+from .config import CANAL, DATOS, ESTADO, ZONA
 from .twitch import Twitch
 
 MAX_INTENTOS = 3
@@ -15,6 +16,15 @@ def decidir(estado, directo, vods, datos, ahora):
     nuevo = {"en_directo": False, "stream_id": None, "vod_procesado": None, "pendiente": None, **estado}
     pendiente = nuevo["pendiente"]
     ultimo = vods[0] if vods else None
+
+    # Un inicio por día para no contar reconexiones como aperturas distintas.
+    inicios = {}
+    for vod in reversed(vods):
+        if vod.get("created_at"):
+            inicio = datetime.fromisoformat(vod["created_at"]).astimezone(ZONA)
+            inicios.setdefault(inicio.date().isoformat(), inicio.strftime("%H:%M"))
+    if inicios:
+        nuevo["inicios"] = inicios
 
     if directo:
         nuevo.update(en_directo=True, stream_id=directo["id"])
@@ -80,7 +90,7 @@ def main():
     directo = twitch.directo(CANAL)
     print(f"{CANAL}: {'EN DIRECTO' if directo else 'offline'}")
     estado, lanzar, aviso = decidir(
-        almacen.cargar(ESTADO), directo, [] if directo else twitch.vods(CANAL),
+        almacen.cargar(ESTADO), directo, [] if directo else twitch.vods(CANAL, n=20),
         almacen.cargar(DATOS), time.time(),
     )
     almacen.guardar(ESTADO, estado)

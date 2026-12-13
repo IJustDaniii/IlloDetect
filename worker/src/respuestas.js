@@ -125,6 +125,14 @@ export function resumen(d, ahora = new Date()) {
   return partes.join("\n") + fuente(d);
 }
 
+function horarioHabitual(inicios = {}) {
+  const horas = Object.values(inicios).sort();
+  if (horas.length < 5) return "";
+  const cuartil = p => horas[Math.floor((horas.length - 1) * p)];
+  return "🕒 En los últimos " + horas.length + " días con emisión, la franja central de inicio fue de " +
+    cuartil(0.25) + " a " + cuartil(0.75) + " (Madrid). Es orientativo.";
+}
+
 export function responder(texto, datos, directo, ahora = new Date(), estado = {}) {
   if (directo) {
     const lineas = ["🔴 IlloJuan está en directo ahora", directo.title, directo.game_name && "🎮 " + directo.game_name];
@@ -135,7 +143,7 @@ export function responder(texto, datos, directo, ahora = new Date(), estado = {}
     return [...lineas.filter(Boolean), "https://www.twitch.tv/illojuan"].join("\n");
   }
   const t = normalizar(texto).slice(0, 300);
-  if (["start","ayuda","help"].includes(t)) return "Pregúntame si abre hoy, a qué hora, a qué juega o por qué no abre. /ultimo resume el cierre y /vod enlaza el vídeo.";
+  if (["start","ayuda","help"].includes(t)) return "Pregúntame si abre hoy, a qué hora, a qué juega o por qué no abre. /horario muestra su franja habitual. /ultimo resume el cierre y /vod enlaza el vídeo.";
   const d = datos || {};
   const local = enMadrid(ahora);
   const [dia, nombre] = diaPreguntado(texto, local.iso);
@@ -147,18 +155,26 @@ export function responder(texto, datos, directo, ahora = new Date(), estado = {}
     return "Ahora está desconectado. Aún no tengo el análisis del último cierre.";
   }
   if (t === "vod") return d.vod_url || "Aún no tengo un VOD.";
-  const ultimo = t === "ultimo" || (tipo === "resumen" && !/\b(hoy|manana|lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/.test(t));
-  if (ultimo && fin && (t === "ultimo" || t.includes("dijo") || t.includes("resumen") || d.fecha_objetivo !== local.iso)) {
-    return resumen(d, ahora);
-  }
-
-  if (t.split(" ").includes("ayer")) {
+  const registrado = fecha => estado.inicios?.[fecha] ||
+    (d.inicio_directo && enMadrid(new Date(d.inicio_directo)).iso === fecha);
+  if (/\bayer\b/.test(t) && !t.includes("dijo")) {
     const ayer = sumar(local.iso, -1);
-    if (d.inicio_directo && enMadrid(new Date(d.inicio_directo)).iso === ayer) return "Ayer sí hizo directo." + fuente(d);
-    return (d.fecha_objetivo === ayer ? "Lo había anunciado, pero " : "") + "no tengo registrado un directo que empezara ayer.";
+    const hora = registrado(ayer);
+    if (hora) return "Ayer sí hizo directo" + (typeof hora === "string" ? " a las " + hora : "") + ".";
+    return d.fecha_objetivo === ayer ? "Lo había anunciado para ayer, pero no tengo registrado que llegara a abrir."
+      : "No tengo registrado un directo que empezara ayer.";
   }
-  const emitio = d.inicio_directo && enMadrid(new Date(d.inicio_directo)).iso === dia;
-  if (hoy && emitio) return "📺 Hoy ya hizo directo y ha terminado." + (d.titulo ? "\n" + d.titulo : "") + fuente(d);
+  const habitual = horarioHabitual(estado.inicios);
+  if (t === "horario" || /\b(suele|normalmente|habitual)\b/.test(t)) {
+    return habitual || "Aún no tengo suficientes días registrados para estimar su horario.";
+  }
+  if (t === "ultimo" || t.includes("que dijo") || t.includes("resumen") || t === "ultimo directo") {
+    if (fin && !/\b(hoy|manana|lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/.test(t)) return resumen(d, ahora);
+  }
+  if (hoy && registrado(dia)) {
+    const actual = d.inicio_directo && enMadrid(new Date(d.inicio_directo)).iso === dia;
+    return "📺 Hoy ya hizo directo y ha terminado." + (actual ? (d.titulo ? "\n" + d.titulo : "") + fuente(d) : "");
+  }
   const previsto = d.anuncia_directo && d.fecha_objetivo === dia;
   if (hoy && local.hora*60 + local.minuto >= limite(previsto && d.hora) && !d.sin_directo?.some(n => n.fecha === dia)) {
     const reloj = [local.hora,local.minuto].map(x => String(x).padStart(2,"0")).join(":");
@@ -166,7 +182,12 @@ export function responder(texto, datos, directo, ahora = new Date(), estado = {}
       (previsto ? "\nHabía anunciado directo para hoy, pero el plan pudo cambiar." : "") +
       "\nNo tengo confirmación de que haya cancelado.";
   }
+  if (tipo === "resumen" && !previsto && d.fecha_objetivo > dia && !d.sin_directo?.some(n => n.fecha === dia)) {
+    return plan(d, d.fecha_objetivo, "el " + bonita(d.fecha_objetivo), tipo).join("\n") + fuente(d);
+  }
   const partes = plan(d, dia, nombre, tipo);
+  if (tipo === "hora" && habitual && (!d.hora || d.fecha_objetivo < dia) && !d.sin_directo?.some(n => n.fecha === dia)) partes.push(habitual);
+  if (tipo === "resumen" && !(d.fecha_objetivo >= dia) && !t.includes("dijo")) partes.push("No tengo una próxima fecha anunciada.");
   if (hoy) partes.unshift("Ahora está desconectado.");
   if (fin && (tipo === "motivo" || tipo === "resumen")) return partes.join("\n") + fuente(d);
   return partes.join("\n");

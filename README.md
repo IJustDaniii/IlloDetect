@@ -87,7 +87,7 @@ con [`deleteWebhook`](https://core.telegram.org/bots/api#deletewebhook) y borrar
 - Desde las 21:30 en Madrid, sin emisión registrada ese día, el bot estima que probablemente ya no abra. Una hora anunciada igual o posterior retrasa el aviso hasta 30 minutos después de esa hora. Es una estimación al preguntar, sin aviso automático de cancelación.
 - Qwen procesa el cierre en GitHub. Clasifica dudas y propone detalles que el código contrasta con la transcripción. Las correcciones posteriores pueden invalidar un anuncio anterior. Las citas no se envían a Telegram.
 - El Worker clasifica las preguntas con ejemplos locales y similitud de trigramas. Las respuestas combinan el análisis guardado y la hora local. No se envían preguntas a proveedores de IA. Prueba «¿a qué hora abre?», «¿a qué juega?», «¿por qué no abre?», «¿ayer hubo directo?» o /vod.
-- Solo se conserva el último VOD. La ausencia de registro no demuestra una cancelación. /ultimo resume lo anunciado en el cierre.
+- Se conserva el análisis del último VOD. /horario usa los percentiles 25 y 75 de la primera apertura diaria de los últimos 20 VOD públicos, con un mínimo de cinco días distintos. La ausencia de registro no demuestra una cancelación. /ultimo resume lo anunciado en el cierre.
 
 ## Desarrollo
 
