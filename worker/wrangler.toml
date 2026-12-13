@@ -9,3 +9,14 @@ CANAL = "illojuan"
 
 [triggers]
 crons = ["*/5 * * * *"]
+
+[ai]
+binding = "AI"
+
+[[durable_objects.bindings]]
+name = "ARCHIVO"
+class_name = "Archivo"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Archivo"]

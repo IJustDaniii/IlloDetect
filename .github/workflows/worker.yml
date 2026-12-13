@@ -44,6 +44,7 @@ jobs:
           TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          ARCHIVO_KEY: ${{ secrets.ARCHIVO_KEY }}
           GH_DISPATCH_TOKEN: ${{ secrets.GH_DISPATCH_TOKEN }}
         run: |
           # Los logs son publicos y el subdominio workers.dev puede llevar datos personales: se tapa.
@@ -58,7 +59,7 @@ jobs:
           echo "::add-mask::$WEBHOOK_SECRET"
           export WEBHOOK_SECRET
           jq -n '{TWITCH_CLIENT_ID: env.TWITCH_CLIENT_ID, TWITCH_CLIENT_SECRET: env.TWITCH_CLIENT_SECRET,
-                  TELEGRAM_CHAT_ID: env.TELEGRAM_CHAT_ID, WEBHOOK_SECRET: env.WEBHOOK_SECRET}
+                  ARCHIVO_KEY: env.ARCHIVO_KEY, TELEGRAM_CHAT_ID: env.TELEGRAM_CHAT_ID, WEBHOOK_SECRET: env.WEBHOOK_SECRET}
                  + (if (env.GH_DISPATCH_TOKEN // "") != "" then {GH_DISPATCH_TOKEN: env.GH_DISPATCH_TOKEN} else {} end)' \
             | npx --yes "$WRANGLER" secret bulk
 
@@ -81,3 +82,7 @@ jobs:
             2*) echo "GH_DISPATCH_TOKEN correcto: el Worker lanzara la comprobacion cada 5 minutos." ;;
             *) echo "::error::GH_DISPATCH_TOKEN no puede lanzar el workflow (HTTP $codigo). Necesita Actions: Read and write."; exit 1 ;;
           esac
+
+          curl -fsS --retry 3 "$url/archivo" -H "Authorization: Bearer $ARCHIVO_KEY" \
+            -H "Content-Type: application/json" -d '{"op":"prueba"}' | jq -e '.ok' >/dev/null
+          echo "IA y almacenamiento verificados"

@@ -1,3 +1,5 @@
+import { archivo } from "./archivo.js";
+export { Archivo } from "./archivo.js";
 // Bot de Telegram por webhook. Contesta dentro de la propia respuesta HTTP,
 // asi que no necesita el token del bot.
 import { responder } from "./respuestas.js";
@@ -62,6 +64,13 @@ async function contestar(texto, env) {
 
 export default {
   async fetch(peticion, env) {
+    if (new URL(peticion.url).pathname === "/archivo") {
+      if (!env.ARCHIVO_KEY || peticion.headers.get("Authorization") !== "Bearer " + env.ARCHIVO_KEY)
+        return new Response(null,{status:403});
+      const p = await peticion.json();
+      if (!["estado","guardar","prueba"].includes(p.op)) return new Response(null,{status:400});
+      return archivo(env,p);
+    }
     // Solo Telegram conoce este secreto (se fija al registrar el webhook).
     if (!env.WEBHOOK_SECRET ||
         peticion.headers.get("X-Telegram-Bot-Api-Secret-Token") !== env.WEBHOOK_SECRET) {
