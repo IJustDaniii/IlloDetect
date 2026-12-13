@@ -68,6 +68,7 @@ def audio(vod, inicio, fin, ruta):
 
 
 def indexar(vod, inicio, fin):
+    from .transcribir import _leer_wav
     from faster_whisper import BatchedInferencePipeline, WhisperModel
 
     if not vod.isdigit() or not 0 <= inicio < fin <= inicio + TRAMO:
@@ -77,7 +78,7 @@ def indexar(vod, inicio, fin):
         audio(vod, inicio, fin, ruta)
         modelo = WhisperModel("small", device="cpu", compute_type="int8", cpu_threads=4)
         segmentos, _ = BatchedInferencePipeline(model=modelo).transcribe(
-            str(ruta), language="es", beam_size=2, batch_size=8, vad_filter=True,
+            _leer_wav(ruta), language="es", beam_size=2, batch_size=8, vad_filter=True,
             condition_on_previous_text=False)
         grupos = {}
         for seg in segmentos:
