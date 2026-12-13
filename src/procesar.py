@@ -84,9 +84,19 @@ def procesar():
         "procesado_en": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
     print(almacen.json.dumps(datos, ensure_ascii=False, indent=2))
-    guardar_si_es_reciente(datos)
     if env("AVISAR", "1") == "1" and (url or not twitch.directo(CANAL)):
-        telegram.enviar("📺 Directo terminado.\n\n" + respuestas.resumen(datos))
+        completo = None
+        if not url and env("ARCHIVO_KEY"):
+            try:
+                from .archivo import informe
+                completo = informe(datos)
+            except Exception:
+                print("El informe completo se reintentará desde vigilancia.")
+        if completo:
+            datos["informe_enviado"] = telegram.enviar("📺 Directo terminado.\n\n" + completo)
+        else:
+            telegram.enviar("📺 Directo terminado.\n\n" + respuestas.resumen(datos))
+    guardar_si_es_reciente(datos)
 
 
 def main():

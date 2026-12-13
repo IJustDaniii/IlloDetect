@@ -1,10 +1,12 @@
 # IlloDetect
 
-Cuando **illojuan** termina un directo, este repo transcribe los últimos 3 minutos del VOD,
-detecta si ha dicho cuándo es el siguiente y lo guarda. Un bot de Telegram contesta
-«¿hoy hay directo?» con el estado real y una previsión sin transcripción.
+IlloDetect vigila Twitch, prepara un índice de voz del último VOD de IlloJuan y responde en Telegram.
+GitHub Actions procesa el audio y Cloudflare Workers AI ejecuta Llama 3.1 8B con el contexto de la conversación.
 
-El trabajo corre en GitHub Actions (el bot, opcionalmente, en un Worker). Sin servidores y sin APIs de IA de pago.
+- `/resumen` cuenta qué pasó en el directo y qué planes mencionó.
+- `/estado` indica cuánto audio se ha procesado. Puedes preguntar «¿Qué pasó en el minuto 45?» o «¿Y después?».
+- `/olvida` elimina los últimos 12 intercambios del almacenamiento del bot. Los mensajes de Telegram permanecen en Telegram.
+- `/ultimo` consulta el cierre, `/vod` enlaza el vídeo y `/horario` muestra cuándo suele empezar.
 
 ## Cómo funciona
 
@@ -13,7 +15,9 @@ El trabajo corre en GitHub Actions (el bot, opcionalmente, en un Worker). Sin se
 2. Al pasar a offline lanza `procesar.yml`: espera, busca el VOD, baja solo el audio final
    (yt-dlp + ffmpeg), lo transcribe (faster-whisper `large-v3-turbo`), filtra frases por palabras clave
    y las interpreta con Qwen2.5-3B (llama.cpp). Si el modelo falla, usa solo reglas.
-3. El resultado queda en `data/ultimo_directo.json` (sin audio ni transcripción completa).
+3. En paralelo, `archivo.yml` usa faster-whisper small en tramos de 15 minutos. Si Twitch publica un VOD en curso, empieza con los tramos completos dejando dos minutos de margen. Si no, recupera el audio al cerrar. Los tramos ausentes se reintentan hasta tres veces.
+4. Si el índice está listo al terminar el análisis del cierre se envía un informe conjunto. En caso contrario se avisa del cierre y se intenta enviar el resumen al completarse el índice durante las seis horas posteriores.
+5. El resultado del cierre queda en `data/ultimo_directo.json` (sin audio ni transcripción completa).
 
 Qwen también deja la cita legible (`cita_limpia`). Solo se acepta si no añade palabras con
 contenido ni pierde días, horas o negaciones; si no pasa ese filtro, se conserva la literal solo para auditar el análisis
@@ -66,7 +70,8 @@ La detección y la transcripción siguen en GitHub.
    [token de GitHub *fine-grained*](https://github.com/settings/personal-access-tokens/new)
    solo para este repo, con permiso *Actions: Read and write*, y guárdalo como
    `GH_DISPATCH_TOKEN`. Caduca: renuévalo cuando GitHub te avise.
-5. *Actions → Desplegar bot en Cloudflare → Run workflow*.
+5. Configura `ARCHIVO_KEY` con 32 bytes aleatorios en GitHub Secrets. El despliegue copia la clave al Worker. El índice usa un Durable Object SQLite y el enlace AI de Workers.
+6. *Actions → Desplegar bot en Cloudflare → Run workflow*. Para completar el VOD guardado, ejecuta *Analizar directo completo*.
 
 El workflow publica el Worker, le copia las claves desde los Secrets y registra el webhook.
 A partir de ahí el bot de GitHub se aparta solo. Para volver atrás hay que quitar el webhook
@@ -86,7 +91,8 @@ con [`deleteWebhook`](https://core.telegram.org/bots/api#deletewebhook) y borrar
 - Twitch tiene prioridad sobre cualquier previsión. Si hay directo se muestran título, categoría, duración y enlace. Si falla la consulta, se indica el fallo.
 - Desde las 21:30 en Madrid, sin emisión registrada ese día, el bot estima que probablemente ya no abra. Una hora anunciada igual o posterior retrasa el aviso hasta 30 minutos después de esa hora. Es una estimación al preguntar, sin aviso automático de cancelación.
 - Qwen procesa el cierre en GitHub. Clasifica dudas y propone detalles que el código contrasta con la transcripción. Las correcciones posteriores pueden invalidar un anuncio anterior. Las citas no se envían a Telegram.
-- El Worker clasifica las preguntas con ejemplos locales y similitud de trigramas. Las respuestas combinan el análisis guardado y la hora local. No se envían preguntas a proveedores de IA. Prueba «¿a qué hora abre?», «¿a qué juega?», «¿por qué no abre?», «¿ayer hubo directo?» o /vod.
+- Las consultas de estado usan Twitch y reglas. Para conversar, Cloudflare recibe la consulta, el historial recortado y fragmentos recuperados por texto y tiempo. La memoria y el índice de los tres VOD más recientes se almacenan en SQLite en Cloudflare. Las respuestas consultan el último VOD analizado. El audio temporal se descarta.
+- Hay un presupuesto local diario estimado y cuotas gratuitas de [Workers AI](https://developers.cloudflare.com/workers-ai/platform/pricing/). Si falla la inferencia, se mantienen las respuestas de estado. No se activan planes de pago. Solo se analiza voz, sin reconocimiento visual ni chat de Twitch.
 - Se conserva el análisis del último VOD. /horario usa los percentiles 25 y 75 de la primera apertura diaria de los últimos 20 VOD públicos, con un mínimo de cinco días distintos. La ausencia de registro no demuestra una cancelación. /ultimo resume lo anunciado en el cierre.
 
 ## Desarrollo

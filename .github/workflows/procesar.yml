@@ -59,6 +59,7 @@ jobs:
           AVISAR: ${{ inputs.avisar && '1' || '0' }}
           TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
           TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
+          ARCHIVO_KEY: ${{ secrets.ARCHIVO_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       - run: bash .github/guardar.sh data/ultimo_directo.json "datos último directo"

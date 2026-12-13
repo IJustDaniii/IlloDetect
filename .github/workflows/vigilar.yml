@@ -15,6 +15,7 @@ jobs:
     concurrency:
       group: vigilar
     outputs:
+      tramos: ${{ steps.vigilar.outputs.tramos }}
       procesar: ${{ steps.vigilar.outputs.procesar }}
       stream_id: ${{ steps.vigilar.outputs.stream_id }}
     steps:
@@ -32,6 +33,7 @@ jobs:
         env:
           TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
           TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
+          ARCHIVO_KEY: ${{ secrets.ARCHIVO_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       - run: bash .github/guardar.sh state.json "actualizar state.json"
@@ -42,4 +44,12 @@ jobs:
     uses: ./.github/workflows/procesar.yml
     with:
       stream_id: ${{ needs.vigilar.outputs.stream_id }}
+    secrets: inherit
+
+  archivo:
+    needs: vigilar
+    if: needs.vigilar.outputs.tramos != '[]' && needs.vigilar.outputs.tramos != ''
+    uses: ./.github/workflows/archivo.yml
+    with:
+      tramos: ${{ needs.vigilar.outputs.tramos }}
     secrets: inherit

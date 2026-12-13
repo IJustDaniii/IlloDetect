@@ -1,5 +1,6 @@
 """Índice de voz privado. Cada intervalo se puede reintentar de manera independiente."""
 import json
+from datetime import datetime
 import os
 import re
 import subprocess
@@ -92,14 +93,27 @@ def indexar(vod, inicio, fin):
     print(f"VOD {vod} {inicio}-{fin}: {len(lineas)} bloques de voz. Resumen: {r['resumen']}")
 
 
+def informe(datos):
+    duracion = int((datetime.fromisoformat(datos["fin_directo"]) - datetime.fromisoformat(datos["inicio_directo"])).total_seconds())
+    partes = llamar({"op":"estado", "vod":datos["vod_id"]})["partes"]
+    if pendientes(duracion, False, partes):
+        return None
+    print(f"Cobertura completa de {duracion}s, {sum(bool(p['resumen']) for p in partes)} resúmenes de {len(partes)}")
+    texto = llamar({"op":"informe", "datos":datos, "estado":{}})["texto"]
+    if len(texto) < 60 or datos["vod_url"] not in texto:
+        raise RuntimeError("Informe incompleto")
+    return texto
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "plan":
         from .almacen import cargar
         from .config import DATOS
-        from datetime import datetime
         d = cargar(DATOS)
         segundos = int((datetime.fromisoformat(d["fin_directo"]) - datetime.fromisoformat(d["inicio_directo"])).total_seconds())
         plan = preparar(d["vod_id"], segundos, False)
+        if not plan:
+            print(f"Informe generado en privado: {len(informe(d))} caracteres")
         with open(env("GITHUB_OUTPUT"), "a") as out:
             print("plan=" + json.dumps(plan), file=out)
     else:

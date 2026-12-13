@@ -26,7 +26,11 @@ function claves(texto) {
 
 export function buscar(sql, vod, texto, historial) {
   const t = normalizar(texto);
-  const objetivo = instante(t);
+  let objetivo = instante(t);
+  if (objetivo === null && /^(y )?(justo )?(despues|luego|antes|que paso despues)$/.test(t)) {
+    const previo = historial.filter(h=>h.role==="user").reverse().map(h=>instante(normalizar(h.content))).find(x=>x!==null);
+    if (previo !== undefined) objetivo = Math.max(0, previo + (t.includes("antes") ? -120 : 120));
+  }
   const consultar = (q,...args) => sql.exec(q,vod,...args).toArray();
   if (objetivo !== null) return consultar("SELECT inicio,texto FROM voz WHERE vod=? AND inicio BETWEEN ? AND ? ORDER BY inicio",objetivo-60,objetivo+90);
   if (/\b(al principio|al empezar|primeros minutos|al inicio)\b/.test(t)) return consultar("SELECT inicio,texto FROM voz WHERE vod=? ORDER BY inicio LIMIT 6");
@@ -61,6 +65,7 @@ export async function conversar(db, p, historial, generar) {
   const estadoSimple = /^(hoy|manana|ayer|y manana|hay directo|esta en directo|esta online|abre|esta en vivo|cuando vuelve|hay stream)( hoy| ahora| manana)?$/.test(t) ||
     /\b(hay directo|habra directo|esta en directo|va a abrir|abre hoy|abre manana|suele abrir|hubo directo|hay stream|esta en vivo)\b/.test(t);
   if (estadoSimple && !p.informe) return base;
+  if (!directo && estado?.pendiente && estado.pendiente.stream_id !== d?.stream_id) return base;
   if (directo && !/\b(resumen|estado|ultimo|anterior|minuto|paso|hicieron|dijo|hablaron|despues|antes|recuerdas|recuerda)\b/.test(t)) return base;
   if (!d?.vod_id) return base;
   const vod = d.vod_id;
@@ -70,12 +75,14 @@ export async function conversar(db, p, historial, generar) {
   const progreso = marca(partes.reduce((s,x)=>s+x.fin-x.inicio,0))+" de "+marca(duracion);
   if (t === "estado") return "🎙️ Audio procesado del último VOD · "+progreso+".\n"+partes.filter(x=>x.resumen).length+" tramos con resumen.\n"+d.vod_url;
   if (p.informe && !completo) throw new Error("Faltan partes");
+  if (instante(t) !== null && instante(t) >= duracion) return "El VOD dura "+marca(duracion)+". Ese momento está fuera del vídeo.";
   const fragmentos = buscar(db.sql,vod,texto,historial);
   const esResumen = /^(resumen|resumeme|resumeme el directo|que hizo|que hizo en el ultimo directo)$/.test(t);
   const limite = Math.max(90,Math.min(450,Math.floor(8200/Math.max(1,partes.length))));
   const contexto = {
     hoy:enMadrid(ahora).iso, estado:directo ? "Ahora en directo: "+directo.title : "Desconectado",
     prevision:responder("hoy hay directo",d,directo,ahora,estado),
+    cierre:responder("/ultimo",d,null,ahora,{}),
     ultimoVOD:{titulo:d.titulo,inicio:d.inicio_directo,duracion:marca(duracion),audio:progreso,
       plan:{fecha:d.fecha_objetivo,tema:d.tema,hora:d.hora,posible:d.tentativo,actividad:d.actividad,
         ausencias:d.sin_directo?.map(n=>[n.fecha,n.motivo])}},

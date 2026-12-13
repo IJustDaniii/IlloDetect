@@ -1,11 +1,12 @@
 """Se ejecuta cada 5 minutos: detecta el fin del directo y atiende el bot."""
+import json
 import os
 import time
 from datetime import datetime
 
 from . import almacen, respuestas, telegram
 from .config import CANAL, DATOS, ESTADO, ZONA
-from .twitch import Twitch
+from .twitch import Twitch, segundos
 
 MAX_INTENTOS = 3
 REINTENTO_SEGUNDOS = 40 * 60
@@ -85,14 +86,75 @@ def salida(nombre, valor):
             f.write(f"{nombre}={valor}\n")
 
 
+def programar_archivo(estado, directo, vods, datos, ahora):
+    """Adelanta trabajo con el VOD en curso y recupera huecos tras el cierre."""
+    from .archivo import preparar, llamar
+    if not os.getenv("ARCHIVO_KEY"):
+        return []
+    if directo or estado.get("pendiente"):
+        stream = directo["id"] if directo else estado["pendiente"]["stream_id"]
+        video = next((v for v in vods if v.get("stream_id") == stream), None)
+        if not video or (directo and segundos(video["duration"]) < 1020):
+            return []
+        return preparar(video["id"], segundos(video["duration"]), bool(directo))
+    vod = datos.get("vod_id")
+    if not vod or estado.get("archivo_listo") == vod:
+        return []
+    inicio = datetime.fromisoformat(datos["inicio_directo"])
+    fin = datetime.fromisoformat(datos["fin_directo"])
+    plan = preparar(vod, int((fin - inicio).total_seconds()), False)
+    if plan:
+        return plan
+    if not datos.get("informe_enviado") and 0 <= ahora - fin.timestamp() < 6*3600:
+        informe = llamar({"op":"informe", "datos":datos, "estado":estado})["texto"]
+        if not telegram.enviar("📚 Ya puedes preguntarme por todo el directo.\n\n" + informe):
+            return []
+    estado.pop("indexando", None)
+    estado["archivo_listo"] = vod
+    return []
+
+
+def limitar_intentos(estado, plan, ahora):
+    # No duplicar trabajos en curso ni reintentar sin límite un VOD bloqueado.
+    if not plan:
+        return []
+    vod = plan[0]["vod"]
+    previo = estado.get("indexando", {})
+    if previo.get("vod") != vod:
+        previo = {}
+    intentos = {}
+    salida = []
+    for tramo in plan:
+        clave = str(tramo["inicio"])
+        n, ultimo = previo.get("intentos", {}).get(clave, [0, 0])
+        if n < 3 and ahora - ultimo >= 600:
+            salida.append(tramo)
+            n, ultimo = n + 1, int(ahora)
+        intentos[clave] = [n, ultimo]
+    estado["indexando"] = {"vod": vod, "intentos": intentos}
+    return salida
+
+
 def main():
     twitch = Twitch()
     directo = twitch.directo(CANAL)
     print(f"{CANAL}: {'EN DIRECTO' if directo else 'offline'}")
-    estado, lanzar, aviso = decidir(
-        almacen.cargar(ESTADO), directo, [] if directo else twitch.vods(CANAL, n=20),
-        almacen.cargar(DATOS), time.time(),
-    )
+    datos = almacen.cargar(DATOS)
+    estado = almacen.cargar(ESTADO)
+    ahora = time.time()
+    try:
+        vods = twitch.vods(CANAL, n=20)
+    except Exception:
+        if not directo:
+            raise
+        vods = []
+    estado, lanzar, aviso = decidir(estado, directo, vods, datos, ahora)
+    plan = []
+    try:
+        plan = limitar_intentos(estado, programar_archivo(estado, directo, vods, datos, ahora), ahora)
+    except Exception as e:
+        print(f"::warning::Índice no disponible ({type(e).__name__}). Se reintentará.")
+    salida("tramos", json.dumps(plan))
     almacen.guardar(ESTADO, estado)
     salida("procesar", "true" if lanzar is not None else "false")
     salida("stream_id", lanzar or "")
