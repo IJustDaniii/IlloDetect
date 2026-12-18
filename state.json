@@ -1,12 +1,8 @@
 {
   "en_directo": false,
   "stream_id": null,
-  "vod_procesado": "2955863720",
-  "pendiente": {
-    "stream_id": "318630871266",
-    "intentos": 1,
-    "lanzado": 1797559269
-  },
+  "vod_procesado": "2961347166",
+  "pendiente": null,
   "inicios": {
     "2026-11-14": "19:45",
     "2026-11-15": "19:25",
@@ -28,14 +24,5 @@
     "2026-12-11": "20:14",
     "2026-12-17": "18:02"
   },
-  "archivo_listo": "2955863720",
-  "indexando": {
-    "vod": "2961347166",
-    "intentos": {
-      "31500": [
-        1,
-        1797559269
-      ]
-    }
-  }
+  "archivo_listo": "2961347166"
 }
