@@ -1,33 +1,26 @@
 {
-  "vod_id": "2955863720",
-  "stream_id": "318576007522",
-  "vod_url": "https://www.twitch.tv/videos/2955863720",
-  "titulo": "2009 TYPE STREAM ⭐ LEFT 4 DEAD CUSTOMIZADO 🧟‍♂️ CLAUDEADA 🤖 - Left 4 Dead 2 ft. Andrés y Guille",
-  "inicio_directo": "2026-12-11T19:14:15+00:00",
-  "fin_directo": "2026-12-12T00:08:25+00:00",
+  "vod_id": "2961347166",
+  "stream_id": "318630871266",
+  "vod_url": "https://www.twitch.tv/videos/2961347166",
+  "titulo": "RECAUDANDO PARA JUEGATERAPIA 🙏🏻 DÍA 12 EN GTA 6 🐊 EASTER EGGS 🐣 O HISTORIA ⭐ - Grand Theft Auto VI #12",
+  "inicio_directo": "2026-12-17T17:02:21+00:00",
+  "fin_directo": "2026-12-18T01:58:11+00:00",
   "anuncia_directo": true,
   "cuando": "mañana",
-  "fecha_objetivo": "2026-12-12",
+  "fecha_objetivo": "2026-12-18",
   "hora": null,
-  "tema": "GTA 6",
-  "cita_textual": "Pero el mañana, sábado Sí, mañana GTA 6 ¿Vale?",
+  "tema": "Ha",
+  "cita_textual": "El objetivo este fin de semana De los 100.000 pavos, yo mañana abriré Y estaremos recaudando también dineritos Y también jugando y todo el rollo Y pasado mañana también, ¿vale?",
   "confianza": 0.7,
-  "sin_directo": [
-    {
-      "fecha": "2026-12-13",
-      "cita_textual": "Yo mañana creo que va a haber stream Sí, mañana va a haber stream El domingo no, el domingo es que no estoy en mi casa",
-      "motivo": "estará fuera de casa",
-      "cita_limpia": null
-    }
-  ],
+  "sin_directo": [],
   "frases_relacionadas": [
-    "Pero el mañana, sábado Sí, mañana GTA 6 ¿Vale?",
-    "Mañana GTA 6 Capítulo normal, creo que no voy a hacer ni una principal O sea, no sé si mañana hacer más easter eggs",
-    "Entonces lo mismo, mañana hacemos easter eggs ¿sabes?",
-    "Y ya, pues siguiente ya sí que hacemos historia, supongo, no sé, ya iremos viendo, da igual."
+    "Así que poquito más Muchísimas gracias a todo el mundo por estar aquí hoy Gracias a todo el mundo que estáis donando para Juega Terapia Ojalá se cumpla",
+    "El objetivo este fin de semana De los 100.000 pavos, yo mañana abriré Y estaremos recaudando también dineritos Y también jugando y todo el rollo Y pasado mañana también, ¿vale?",
+    "Gracias por disfrutar de lo que hago Y nada, mañana otra vez Más, pero",
+    "Buenas noches Hasta mañana"
   ],
   "metodo": "llm+heuristica",
-  "cita_limpia": null,
-  "procesado_en": "2026-12-13T15:22:27+00:00",
-  "actividad": "hacer más easter eggs"
+  "cita_limpia": "El objetivo este fin de semana De los 100.000 pavos, yo mañana abriré Y estaremos recaudando también dineritos Y también jugando y todo el rollo Y pasado mañana también, vale.",
+  "procesado_en": "2026-12-18T02:06:46+00:00",
+  "informe_enviado": true
 }
