@@ -1,8 +1,12 @@
 {
-  "en_directo": true,
-  "stream_id": "318746155491",
+  "en_directo": false,
+  "stream_id": null,
   "vod_procesado": "2965961011",
-  "pendiente": null,
+  "pendiente": {
+    "stream_id": "318746155491",
+    "intentos": 1,
+    "lanzado": 1798068949
+  },
   "inicios": {
     "2026-11-19": "00:15",
     "2026-11-20": "17:45",
@@ -28,9 +32,9 @@
   "indexando": {
     "vod": "2966828208",
     "intentos": {
-      "26100": [
+      "27000": [
         1,
-        1798068365
+        1798068949
       ]
     }
   }
